@@ -80,7 +80,12 @@ SH_DECL_HOOK6(IServerGameDLL, LevelInit, SH_NOATTRIB, 0, bool, char const *, cha
 SH_DECL_HOOK3_void(IServerGameDLL, ServerActivate, SH_NOATTRIB, 0, edict_t *, int, int);
 SH_DECL_HOOK1_void(IServerGameDLL, GameFrame, SH_NOATTRIB, 0, bool);
 SH_DECL_HOOK0_void(IServerGameDLL, LevelShutdown, SH_NOATTRIB, 0);
+#if SOURCE_ENGINE == SE_BMS
+// Black Mesa's ClientActive takes an extra bool - [APG]RoboCop[CL]
+SH_DECL_HOOK3_void(IServerGameClients, ClientActive, SH_NOATTRIB, 0, edict_t *, bool, bool);
+#else
 SH_DECL_HOOK2_void(IServerGameClients, ClientActive, SH_NOATTRIB, 0, edict_t *, bool);
+#endif
 SH_DECL_HOOK1_void(IServerGameClients, ClientDisconnect, SH_NOATTRIB, 0, edict_t *);
 SH_DECL_HOOK2_void(IServerGameClients, ClientPutInServer, SH_NOATTRIB, 0, edict_t *, char const *);
 SH_DECL_HOOK1_void(IServerGameClients, SetCommandClient, SH_NOATTRIB, 0, int);
@@ -751,7 +756,11 @@ void* RCBotPluginMeta::OnMetamodQuery(const char* iface, int *ret) {
 }
 #endif
 
+#if SOURCE_ENGINE == SE_BMS
+void RCBotPluginMeta::Hook_ClientActive(edict_t *pEntity, const bool bLoadGame, bool)
+#else
 void RCBotPluginMeta::Hook_ClientActive(edict_t *pEntity, const bool bLoadGame)
+#endif
 {
 	META_LOG(g_PLAPI, "Hook_ClientActive(%d, %d)", IndexOfEdict(pEntity), bLoadGame);
 

@@ -86,7 +86,11 @@ public:
 		bool background);
 	void Hook_GameFrame(bool simulating);
 	void Hook_LevelShutdown();
+#if SOURCE_ENGINE == SE_BMS
+	void Hook_ClientActive(edict_t *pEntity, bool bLoadGame, bool bUnknown);
+#else
 	void Hook_ClientActive(edict_t *pEntity, bool bLoadGame);
+#endif
 	void Hook_ClientDisconnect(edict_t *pEntity);
 	void Hook_ClientPutInServer(edict_t *pEntity, char const *playername);
 	
