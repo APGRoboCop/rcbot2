@@ -1109,8 +1109,6 @@ public:
 
 	TF_Class getClass() override;
 
-	void chooseClass() override;
-
 protected:
 	void selectTeam() override;
 
