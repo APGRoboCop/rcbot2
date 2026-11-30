@@ -408,6 +408,8 @@ public:
 
 	bool getNextRoutePoint ( Vector *vPoint ) override;
 
+	int getRouteAhead ( int *piNodes, int iMax ) const;
+
 	void clear () override;
 
 	Vector getNextPoint () override;
@@ -523,10 +525,7 @@ private:
 	Vector m_vOffset;
 	bool m_bOffsetApplied;
 
-	// Force-advance recovery: time at which a bot that's sat (barely moving) near its
-	// current node -- without registering the touch -- gives up and advances anyway.
-	// 0 = not currently parked. Fixes "frozen at a node" (height offset, undropped
-	// ledge, door-trigger gap) without us hunting each one. [APG]RoboCop[CL]
+	// When a bot parked beside its node gives up and advances (0 = not parked) - [APG]RoboCop[CL]
 	float m_fParkedAtNodeTime = 0.0f;
 };
 

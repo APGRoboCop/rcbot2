@@ -1266,6 +1266,27 @@ bool CWaypointNavigator :: getNextRoutePoint ( Vector *vPoint )
 	return false;
 }
 
+// Walks a copy, as the stack only exposes its top - [APG]RoboCop[CL]
+int CWaypointNavigator :: getRouteAhead ( int *piNodes, const int iMax ) const
+{
+	if ( piNodes == nullptr || iMax <= 0 || m_iCurrentWaypoint == -1 )
+		return 0;
+
+	int iCount = 0;
+
+	piNodes[iCount++] = m_iCurrentWaypoint;
+
+	std::stack<int> route = m_currentRoute;
+
+	while ( !route.empty() && iCount < iMax )
+	{
+		piNodes[iCount++] = route.top();
+		route.pop();
+	}
+
+	return iCount;
+}
+
 bool CWaypointNavigator :: canGetTo (const Vector& vOrigin)
 {
 	const int iwpt = CWaypointLocations::NearestWaypoint(vOrigin,100,-1,true,false,true, nullptr,false,m_pBot->getTeam());
@@ -1317,7 +1338,7 @@ void CWaypointNavigator :: updatePosition ()
 
 	CWaypoint *pWaypoint = CWaypoints::getWaypoint(m_iCurrentWaypoint);
 
-	if ( pWaypoint == nullptr)
+	if ( pWaypoint == nullptr )
 	{
 		m_bOffsetApplied = false;
 		return;
