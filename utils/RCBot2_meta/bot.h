@@ -957,6 +957,8 @@ protected:
 	float m_fNextUpdateStuckConstants;
 
 	float m_fStrafeTime;
+	// External facing hold (faceYaw etc.): while set, the idle LOOK_AROUND won't stomp the look.
+	float m_fLookSetHoldTime = 0.0f;
 	// Combat strafe timer (melee flank and ranged juke share it).
 	// Moved from CBotFF to support FF/TF2/HL2DM in doRangedStrafe(). [APG]RoboCop[CL]
 	float m_fMeleeStrafeTime = 0.0f;

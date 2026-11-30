@@ -971,8 +971,11 @@ void CBot :: think ()
 	else
 	{
 		m_fWaypointStuckTime = 0.0f;
-		stopMoving();		
-		setLookAtTask(LOOK_AROUND);
+		stopMoving();
+
+		// Don't stomp a deliberate facing hold (guards watching their lane via faceYaw) - [APG]RoboCop[CL]
+		if ( m_fLookSetHoldTime < engine->Time() )
+			setLookAtTask(LOOK_AROUND);
 	}
 #ifdef _DEBUG
 	}
