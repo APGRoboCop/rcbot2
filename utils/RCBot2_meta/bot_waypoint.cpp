@@ -872,6 +872,13 @@ bool CWaypointNavigator :: workRoute (const Vector& vFrom,
 
 	if ( bRestart )
 	{
+		// Expire failed goals on a restart too - [APG]RoboCop[CL]
+		if ( m_fNextClearFailedGoals > 0.0f && m_fNextClearFailedGoals < engine->Time() )
+		{
+			m_iFailedGoals.clear();
+			m_fNextClearFailedGoals = 0.0f;
+		}
+
 		if ( wantToSaveBelief() )
 			beliefSave();
 		if ( wantToLoadBelief() )
