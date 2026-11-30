@@ -903,6 +903,8 @@ private:
 	CBotWeapon m_theWeapons[MAX_WEAPONS];//[MAX_WEAPONS];
 
 	float m_fUpdateWeaponsTime;
+
+	float m_fMeleeLatchTime = 0.0f;
 };
 
 #endif

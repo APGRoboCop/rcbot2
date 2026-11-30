@@ -37,6 +37,7 @@
 #include "bot_globals.h"
 #include "bot_weapons.h"
 #include "bot_cvars.h"
+#include "rcbot/entprops.h"
 
 #include <cmath>
 #include <cstring>
@@ -709,6 +710,21 @@ CBotWeapon* CBotWeapons::getBestWeapon(edict_t* pEnemy, const bool bAllowMelee, 
 				(CBotGlobals::isMod(MOD_TF2) && pWeapon->getID() == TF2_WEAPON_MINIGUN)) &&
 				flDist > 450.0f && pWeapon->getAmmo(m_pBot) < 50)
 				continue;
+
+			// FF GL/pipe rounds can't arc onto a target past their reach (~480u level, ~330u a floor up),
+			// so the shotgun takes it; 0.9 keeps shots off the ragged edge - [APG]RoboCop[CL]
+			if (CBotGlobals::isMod(MOD_FF) && pEnemy != nullptr && pWeapon->getProjectileSpeed() > 0.0f &&
+				(pWeapon->getID() == FF_WEAPON_GRENADELAUNCHER || pWeapon->getID() == FF_WEAPON_PIPELAUNCHER))
+			{
+				const Vector vEye = m_pBot->getEyePosition();
+				const double fGravity = sv_gravity.IsValid() ? sv_gravity.GetFloat() : 800.0f;
+				const double fX = (vEnemyOrigin - vEye).Length2D();
+				const double fY = static_cast<double>(vEnemyOrigin.z) - (vEye.z - 8.0f);
+				const double fV2 = static_cast<double>(pWeapon->getProjectileSpeed()) * pWeapon->getProjectileSpeed();
+
+				if (fV2 * fV2 * 0.9 < fGravity * (fGravity * fX * fX + 2.0 * fY * fV2))
+					continue;
+			}
 		}
 
 		if (!pWeapon->canAttack())
@@ -725,6 +741,8 @@ CBotWeapon* CBotWeapons::getBestWeapon(edict_t* pEnemy, const bool bAllowMelee, 
 			if (!pWeapon->isExplosive() || !bIgnorePrimaryMinimum)
 				continue; // ignore explosive range if I'm invincible
 		}
+		else if (pWeapon->isMelee() && !pWeapon->isSpecial())
+			m_FallbackMelee = pWeapon; // in-range melee: remember it for the empty-clip swap below
 
 		if (pWeapon->getPreference() > iBestPreference)
 		{
@@ -737,6 +755,35 @@ CBotWeapon* CBotWeapons::getBestWeapon(edict_t* pEnemy, const bool bAllowMelee, 
 		std::fabs(vEnemyOrigin.z - m_pBot->getOrigin().z) < static_cast<float>(BOT_JUMP_HEIGHT))))
 	{
 		m_theBestWeapon = m_FallbackMelee;
+	}
+	// FF: swing melee at point-blank rather than stand there reloading - [APG]RoboCop[CL]
+	else if (bAllowMeleeFallback && pEnemy != nullptr && m_theBestWeapon != nullptr && m_FallbackMelee != nullptr &&
+		CBotGlobals::isMod(MOD_FF) && !m_theBestWeapon->isMelee() && flDist < rcbot_melee_fallback_dist.GetFloat() &&
+		std::fabs(vEnemyOrigin.z - m_pBot->getOrigin().z) < static_cast<float>(BOT_JUMP_HEIGHT))
+	{
+		const CBotWeapon *pHolding = m_pBot->getCurrentWeapon();
+		const bool bHoldingMelee = pHolding != nullptr && pHolding->isMelee() && !pHolding->isSpecial();
+
+		// Medic vs medic: infection can't hurt an enemy medic; class read from FF's m_iClassStatus low nibble - [APG]RoboCop[CL]
+		const int iMyClass = entprops->GetEntProp(engine->IndexOfEdict(m_pBot->getEdict()), Prop_Send, "m_iClassStatus") & 0xF;
+		const int iEnemyClass = entprops->GetEntProp(engine->IndexOfEdict(pEnemy), Prop_Send, "m_iClassStatus") & 0xF;
+
+		const bool bUselessMedkit = m_FallbackMelee->getID() == FF_WEAPON_MEDKIT &&
+			iMyClass > 0 && iMyClass == iEnemyClass;
+
+		// Latch keeps the melee pick through the deploy, stopping the shotgun<->crowbar flicker - [APG]RoboCop[CL]
+		// Sniper rifle and AC are clipless (clip reads empty), so keep both point-blank entries off them - [APG]RoboCop[CL]
+		const int iRangedId = m_theBestWeapon->getID();
+		const bool bEagerMeleeOk = iRangedId != FF_WEAPON_SNIPERRIFLE && iRangedId != FF_WEAPON_AC;
+
+		// Enter melee only at point-blank (~110u); once committed the latch holds it to the fallback distance - [APG]RoboCop[CL]
+		if (!bUselessMedkit && (bHoldingMelee || m_fMeleeLatchTime > engine->Time() ||
+			(bEagerMeleeOk && flDist < 110.0f && m_theBestWeapon->clipEmptyWithReserve(m_pBot)) ||
+			(bEagerMeleeOk && flDist < 100.0f && m_theBestWeapon->getClip1(m_pBot) <= 1)))
+		{
+			m_theBestWeapon = m_FallbackMelee;
+			m_fMeleeLatchTime = engine->Time() + 2.0f; // rolls forward while the enemy stays close
+		}
 	}
 
 	return m_theBestWeapon;
