@@ -28,8 +28,7 @@ ConVar rcbot_melee_fallback_dist("rcbot_melee_fallback_dist", "150", 0, "Max dis
 // (0.05 = ~30u of wander at 600u range). 0 restores pinpoint tracking. [APG]RoboCop[CL]
 ConVar rcbot_ff_ac_spread("rcbot_ff_ac_spread", "0.05", 0, "FF assault cannon aim scatter per unit of target distance (0 = pinpoint)");
 
-// FF pogo-hops while travelling: keeps a bot at full speed instead of bleeding it to ground
-// friction (FF only damps speed above 1.7x maxspeed). [APG]RoboCop[CL]
+// FF bunnyhop while travelling, to keep speed up between landings - [APG]RoboCop[CL]
 ConVar rcbot_ff_bunnyhop("rcbot_ff_bunnyhop", "1", 0, "FF bots bunnyhop while travelling out of combat (0 = always run)");
 
 ConVar bot_cmd_enable_wpt_sounds("rcbot_enable_wpt_sounds", "1", 0, "Enable/disable sound effects when editing waypoints");
