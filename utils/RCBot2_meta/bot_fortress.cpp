@@ -380,6 +380,11 @@ bool CBotTF2 :: sentryRecentlyHadEnemy () const
 	return (m_fLastSentryEnemyTime + 15.0f) > engine->Time();
 }
 
+bool CBotTF2 :: hasGunslinger () const
+{
+	return m_iClass == TF_CLASS_ENGINEER && CWeapons::findWeapon(m_pEdict, "tf_weapon_robot_arm") != nullptr;
+}
+
 bool CBotFortress::startGame()
 {
 #ifdef RCBOT_VPROF_ENABLED
@@ -6222,7 +6227,11 @@ bool CBotTF2 :: executeAction ( CBotUtility *util )//eBotAction id, CWaypoint *p
 			
 			if (pWaypoint == nullptr)
 			{
-				if (CTeamFortress2Mod::isMapType(TF_MAP_MVM))
+				// Gunslinger: mini-sentry spots first, normal sentry spots as the fallback - [APG]RoboCop[CL]
+				if (hasGunslinger())
+					pWaypoint = CWaypoints::randomWaypointGoal(CWaypointTypes::W_FL_MINISENTRY,getTeam(),0,false,this,false,WPT_SEARCH_AVOID_SENTRIES,m_iLastFailSentryWpt);
+
+				if (pWaypoint == nullptr && CTeamFortress2Mod::isMapType(TF_MAP_MVM))
 				{
 					pWaypoint = CTeamFortress2Mod::getBestWaypointMVM(this,CWaypointTypes::W_FL_SENTRY);
 					/*
@@ -6233,7 +6242,7 @@ bool CBotTF2 :: executeAction ( CBotUtility *util )//eBotAction id, CWaypoint *p
 						pWaypoint = CWaypoints::randomWaypointGoalNearestArea(CWaypointTypes::W_FL_SENTRY,m_iTeam,0,false,this,true,&vFlagLocation);
 					}*/
 				}
-				else if (CTeamFortress2Mod::isAttackDefendMap())
+				else if (pWaypoint == nullptr && CTeamFortress2Mod::isAttackDefendMap())
 				{
 					if (getTeam() == TF2_TEAM_BLUE)
 						pWaypoint = CWaypoints::randomWaypointGoal(CWaypointTypes::W_FL_SENTRY,getTeam(),m_iCurrentAttackArea,true,this,false,WPT_SEARCH_AVOID_SENTRIES,m_iLastFailSentryWpt);

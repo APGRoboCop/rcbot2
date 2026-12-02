@@ -188,6 +188,7 @@ public:
 	static constexpr int W_FL_FALL           = 1 << 25;
 	static constexpr int W_FL_BREAKABLE      = 1 << 26;
 	static constexpr int W_FL_SPRINT         = 1 << 27;
+	static constexpr int W_FL_MINISENTRY     = 1 << 27; // TF2: Gunslinger mini-sentry spot (reuses W_FL_SPRINT) - [APG]RoboCop[CL]
 	static constexpr int W_FL_TELEPORT_CHEAT = 1 << 28; // teleports bots to the next waypoint (cheat)
 	static constexpr int W_FL_OWNER_ONLY     = 1 << 29; // Only owners of this area can use the waypoint
 	static constexpr int W_FL_USE			 = 1 << 30; // Synergy: Use Button/Door

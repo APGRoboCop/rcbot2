@@ -805,6 +805,9 @@ public:
 
 	bool sentryRecentlyHadEnemy () const;
 
+	// Engineer holding the Gunslinger (builds mini-sentries) - [APG]RoboCop[CL]
+	bool hasGunslinger () const;
+
 	void highFivePlayer ( edict_t *pPlayer, float fYaw ) const;
 
 	bool hurt ( edict_t *pAttacker, int iHealthNow, bool bDontHide  = false ) override;
