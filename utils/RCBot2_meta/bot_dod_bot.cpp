@@ -2718,7 +2718,6 @@ bool CDODBot :: executeAction ( CBotUtility *util )
 	case BOT_UTIL_FIND_LAST_ENEMY:
 		{
 			Vector vVelocity = Vector(0,0,0);
-			CClient *pClient = CClients::get(m_pLastEnemy);
 			CBotSchedule *pSchedule = new CBotSchedule();
 			
 			CFindPathTask *pFindPath = new CFindPathTask(m_vLastSeeEnemy,LOOK_LAST_ENEMY);	
@@ -2728,8 +2727,11 @@ bool CDODBot :: executeAction ( CBotUtility *util )
 			
 			if (!CClassInterface::getVelocity(m_pLastEnemy, &vVelocity))
 			{
-				if (pClient != nullptr)
-					vVelocity = pClient->getVelocity();
+				// Only players have a client slot; a breakable doesn't - [APG]RoboCop[CL]
+				const int iSlot = CClients::slotOfEdict(m_pLastEnemy);
+
+				if (iSlot >= 0 && iSlot < gpGlobals->maxClients)
+					vVelocity = CClients::get(iSlot)->getVelocity();
 			}
 
 			pSchedule->addTask(pFindPath);
