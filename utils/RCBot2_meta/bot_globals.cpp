@@ -713,6 +713,11 @@ edict_t *CBotGlobals :: playerByUserId(const int iUserId)
 int CBotGlobals :: getTeam ( edict_t *pEntity )
 {
 	IPlayerInfo *p = playerinfomanager->GetPlayerInfo(pEntity);
+
+	// No player info, e.g. a kicked bot still in another bot's visible set - [APG]RoboCop[CL]
+	if ( p == nullptr )
+		return 0;
+
 	return p->GetTeamIndex();
 }
 
