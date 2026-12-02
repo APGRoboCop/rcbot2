@@ -1277,8 +1277,13 @@ float CBotGlobals :: yawAngleFromEdict (edict_t *pEntity, const Vector& vOrigin)
 	gameclients->ClientEarPosition(pEntity,&vPlayerOrigin);
 
 	const Vector vAngles = vOrigin - vPlayerOrigin;
+	const float fLen = vAngles.Length();
 
-	VectorAngles(vAngles/vAngles.Length(),qAngles);
+	// Target on our own position (or NaN): nothing to aim at - [APG]RoboCop[CL]
+	if ( !(fLen > 0.0001f) )
+		return 0.0f;
+
+	VectorAngles(vAngles/fLen,qAngles);
 
 	fYaw = qAngles.y;
 	CBotGlobals::fixFloatAngle(&fYaw);
