@@ -287,6 +287,7 @@ private:
 	MyEHandle m_pNearestSmokeToEnemy;
 
 	float m_fChangeClassTime;
+	int m_iRequestedClass; // class last asked for with changeClass, -1 = none
 	bool m_bCheckClass;
 	bool m_bHasBomb;
 

@@ -132,6 +132,8 @@ void CDODBot :: init (const bool bVarInit)
 	CBot::init(bVarInit);
 
 	m_iSelectedClass = -1;
+	m_iRequestedClass = -1;
+	m_fChangeClassTime = 0.0f;
 	m_bCheckClass = false;
 	m_pWantToProne = nullptr;
 }
@@ -363,16 +365,17 @@ bool CDODBot :: startGame ()
 		return false;
 
 	// not the correct class? and desired class is valid?
+	// The bot keeps playing: the class takes on its next spawn, and kill can be refused before a round starts - [APG]RoboCop[CL]
 	if ((m_iDesiredClass >= 0) && (m_iDesiredClass < DOD_CLASS_MAX) && (m_iDesiredClass != CClassInterface::getPlayerClassDOD(m_pEdict)))
 	{
 		// Sanity check: Prevent spamming joinclass every frame [APG]RoboCop[CL]
-		if ( m_fChangeClassTime < engine->Time() )
+		// A new pick is asked for at once; the same one only after the cooldown - [APG]RoboCop[CL]
+		if ( m_iRequestedClass != m_iDesiredClass || m_fChangeClassTime < engine->Time() )
 		{
 			kill();
 			changeClass();
+			m_iRequestedClass = m_iDesiredClass;
 		}
-
-		return false;
 	}
 
 	//else if ( m_pProfile->m_iClass 
