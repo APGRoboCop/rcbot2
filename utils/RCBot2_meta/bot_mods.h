@@ -1002,6 +1002,12 @@ public:
 
 	static bool buildingNearby ( int iTeam, const Vector& vOrigin );
 
+	// A team sentry within fRadius of vOrigin - [APG]RoboCop[CL]
+	static bool sentryNear ( int iTeam, const Vector& vOrigin, float fRadius );
+
+	// Where the team's intel sits at home, remembered while it's away - [APG]RoboCop[CL]
+	static bool getFlagHome ( int iTeam, Vector *pvHome );
+
 // Naris @ AlliedModders .net
 
 	static bool TF2_IsPlayerZoomed(edict_t *pPlayer);
@@ -1402,6 +1408,8 @@ private:
 	static bool m_bFlagLocationValidBlue;
 	static Vector m_vFlagLocationRed;
 	static bool m_bFlagLocationValidRed;
+	static Vector m_vFlagHome[2]; // [0] red, [1] blue
+	static bool m_bFlagHomeValid[2];
 
 
 	static bool m_bMVMFlagStartValid;

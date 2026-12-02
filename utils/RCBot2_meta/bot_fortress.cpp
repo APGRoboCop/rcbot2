@@ -385,6 +385,33 @@ bool CBotTF2 :: hasGunslinger () const
 	return m_iClass == TF_CLASS_ENGINEER && CWeapons::findWeapon(m_pEdict, "tf_weapon_robot_arm") != nullptr;
 }
 
+CWaypoint *CBotTF2 :: getIntelSentryWaypoint ()
+{
+	static constexpr float kIntelCover = 1200.0f;
+
+	Vector vIntel;
+
+	if (!CTeamFortress2Mod::getFlagHome(m_iTeam, &vIntel) || CTeamFortress2Mod::sentryNear(m_iTeam, vIntel, kIntelCover))
+		return nullptr;
+
+	// Another engineer bot already heading there - [APG]RoboCop[CL]
+	for (int i = 0; i < RCBOT_MAXPLAYERS; i++)
+	{
+		CBot *pBot = CBots::getBot(i);
+
+		if (pBot == nullptr || pBot == this || !pBot->inUse() || !pBot->isTF2() || pBot->getTeam() != m_iTeam)
+			continue;
+
+		CBotTF2 *pTF2Bot = static_cast<CBotTF2*>(pBot);
+
+		if (pTF2Bot->m_bSentryGunVectorValid && (pTF2Bot->m_vSentryGun - vIntel).Length() < kIntelCover)
+			return nullptr;
+	}
+
+	return CWaypoints::getWaypoint(CWaypointLocations::NearestWaypoint(vIntel, kIntelCover, -1, false, false, true, nullptr,
+		false, m_iTeam, false, false, Vector(0, 0, 0), CWaypointTypes::W_FL_SENTRY));
+}
+
 bool CBotFortress::startGame()
 {
 #ifdef RCBOT_VPROF_ENABLED
@@ -6213,8 +6240,12 @@ bool CBotTF2 :: executeAction ( CBotUtility *util )//eBotAction id, CWaypoint *p
 
 			//pWaypoint = nullptr;
 
+			// CTF: keep one full sentry on our intel - [APG]RoboCop[CL]
+			if ( CTeamFortress2Mod::isMapType(TF_MAP_CTF) && !hasGunslinger() )
+				pWaypoint = getIntelSentryWaypoint();
+
 			// did someone destroy my sentry at the last sentry point? -- build it again
-			if ( m_bSentryGunVectorValid )
+			if ( pWaypoint == nullptr && m_bSentryGunVectorValid )
 			{
 				pWaypoint = CWaypoints::getWaypoint(CWaypointLocations::NearestWaypoint(m_vSentryGun,150.0f,m_iLastFailSentryWpt,true,false,true, nullptr,false,getTeam(),true,false,Vector(0,0,0),CWaypointTypes::W_FL_SENTRY));
 

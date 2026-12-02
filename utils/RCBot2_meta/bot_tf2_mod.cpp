@@ -56,6 +56,7 @@
 #include <cstring>
 
 #include "rcbot/logging.h"
+#include "rcbot/entprops.h"
 
 //#if SOURCE_ENGINE == SE_SDK2013 || SOURCE_ENGINE == SE_BMS
 #include "valve_minmax_off.h"
@@ -111,6 +112,8 @@ int CTeamFortress2Mod::m_iLastWinningTeam = 0;
 
 Vector CTeamFortress2Mod::m_vFlagLocationBlue = Vector(0,0,0);
 Vector CTeamFortress2Mod::m_vFlagLocationRed = Vector(0,0,0);
+Vector CTeamFortress2Mod::m_vFlagHome[2];
+bool CTeamFortress2Mod::m_bFlagHomeValid[2] = { false, false };
 
 bool CTeamFortress2Mod::m_bFlagLocationValidBlue = false;
 bool CTeamFortress2Mod::m_bFlagLocationValidRed = false;
@@ -262,6 +265,8 @@ void CTeamFortress2Mod :: mapInit ()
 	bFlagStateDefault = true;
 	m_bFlagLocationValidBlue = false;
 	m_bFlagLocationValidRed = false;
+	m_bFlagHomeValid[0] = false;
+	m_bFlagHomeValid[1] = false;
 	m_bMVMAlarmSounded = false;
 	m_bMVMFlagStartValid = false;
 	m_bMVMCapturePointValid = false;
@@ -1166,6 +1171,60 @@ int CTeamFortress2Mod ::getHighestScore ()
 
 // check if there is another building near where I want to build
 // check quickly by using the storage of sentryguns etc in the mod class
+bool CTeamFortress2Mod::sentryNear(const int iTeam, const Vector& vOrigin, const float fRadius)
+{
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		edict_t* pPlayer = INDEXENT(i);
+
+		if (pPlayer == nullptr || pPlayer->IsFree() || CClassInterface::getTeam(pPlayer) != iTeam)
+			continue;
+
+		edict_t* pSentry = m_SentryGuns[i - 1].sentry.get();
+
+		if (pSentry != nullptr && (CBotGlobals::entityOrigin(pSentry) - vOrigin).Length() < fRadius)
+			return true;
+	}
+
+	return false;
+}
+
+bool CTeamFortress2Mod::getFlagHome(const int iTeam, Vector *pvHome)
+{
+	if (iTeam != TF2_TEAM_RED && iTeam != TF2_TEAM_BLUE)
+		return false;
+
+	const int iSlot = iTeam == TF2_TEAM_RED ? 0 : 1;
+
+	for (int i = gpGlobals->maxClients + 1; i <= gpGlobals->maxEntities; i++)
+	{
+		edict_t* pEdict = INDEXENT(i);
+
+		if (pEdict == nullptr || pEdict->IsFree())
+			continue;
+
+		const char* szClass = pEdict->GetClassName();
+
+		if (szClass == nullptr || std::strcmp(szClass, "item_teamflag") != 0 || CClassInterface::getTeam(pEdict) != iTeam)
+			continue;
+
+		// m_nFlagStatus 0 = at home
+		if (entprops->GetEntProp(i, Prop_Send, "m_nFlagStatus") == 0)
+		{
+			m_vFlagHome[iSlot] = CBotGlobals::entityOrigin(pEdict);
+			m_bFlagHomeValid[iSlot] = true;
+		}
+
+		break;
+	}
+
+	if (!m_bFlagHomeValid[iSlot])
+		return false;
+
+	*pvHome = m_vFlagHome[iSlot];
+	return true;
+}
+
 bool CTeamFortress2Mod::buildingNearby(const int iTeam, const Vector& vOrigin)
 {
 	for (int i = 1; i <= gpGlobals->maxClients; i++)

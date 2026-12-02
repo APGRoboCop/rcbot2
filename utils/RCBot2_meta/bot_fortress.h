@@ -808,6 +808,9 @@ public:
 	// Engineer holding the Gunslinger (builds mini-sentries) - [APG]RoboCop[CL]
 	bool hasGunslinger () const;
 
+	// CTF: the sentry spot nearest our intel while no team gun covers it, else nullptr - [APG]RoboCop[CL]
+	CWaypoint *getIntelSentryWaypoint ();
+
 	void highFivePlayer ( edict_t *pPlayer, float fYaw ) const;
 
 	bool hurt ( edict_t *pAttacker, int iHealthNow, bool bDontHide  = false ) override;
@@ -1028,20 +1031,20 @@ private:
 
 	float m_fAttackPointTime; // used in cart maps
 
-	 float m_prevSentryHealth;
-	 float m_prevDispHealth;
-	 float m_prevTeleExtHealth;
-	 float m_prevTeleEntHealth;
+	float m_prevSentryHealth;
+	float m_prevDispHealth;
+	float m_prevTeleExtHealth;
+	float m_prevTeleEntHealth;
 
-	 float m_fDispenserHealAmount;
-	 float m_fDispenserPlaceTime;
+	float m_fDispenserHealAmount;
+	float m_fDispenserPlaceTime;
 
-	 int m_iSentryArea;
-	 int m_iDispenserArea;
-	 int m_iTeleEntranceArea;
-	 int m_iTeleExitArea;
+	int m_iSentryArea;
+	int m_iDispenserArea;
+	int m_iTeleEntranceArea;
+	int m_iTeleExitArea;
 
-	 eTFVoiceCMD m_nextVoicecmd;
+	eTFVoiceCMD m_nextVoicecmd;
 
 	bool m_bIsCarryingTeleExit;
 	bool m_bIsCarryingSentry;
