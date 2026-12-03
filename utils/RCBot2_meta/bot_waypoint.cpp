@@ -3245,6 +3245,29 @@ bool CWaypoint :: isPathOpened (const Vector& vPath)
 	return newinfo.bVisibleLastCheck;
 }
 
+// Store a known result for an "openslater" path - [APG]RoboCop[CL]
+void CWaypoint::setPathOpened(const Vector& vPath, const bool bOpen)
+{
+	for (wpt_opens_later_t& info : m_OpensLaterInfo)
+	{
+		if ( info.vOrigin == vPath )
+		{
+			info.bVisibleLastCheck = bOpen;
+			info.fNextCheck = engine->Time() + 2.0f;
+			return;
+		}
+	}
+
+	// not found -- add now
+	wpt_opens_later_t newinfo;
+
+	newinfo.fNextCheck = engine->Time() + 2.0f;
+	newinfo.vOrigin = vPath;
+	newinfo.bVisibleLastCheck = bOpen;
+
+	m_OpensLaterInfo.emplace_back(newinfo);
+}
+
 void CWaypoint :: addPathFrom ( int iWaypointIndex )
 {
 	m_PathsTo.emplace_back(iWaypointIndex);

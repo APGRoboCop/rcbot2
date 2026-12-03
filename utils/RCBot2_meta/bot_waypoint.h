@@ -346,6 +346,9 @@ public:
 
 	bool isPathOpened(const Vector& vPath);
 
+	// Store a known result for an "openslater" path - [APG]RoboCop[CL]
+	void setPathOpened(const Vector& vPath, bool bOpen);
+
 	bool isUsed() const
 	{
 		return m_bUsed;
