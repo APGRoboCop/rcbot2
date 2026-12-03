@@ -177,6 +177,7 @@ public:
 	static constexpr int W_FL_SENTRY         = 1 << 14;
 	static constexpr int W_FL_MACHINEGUN     = 1 << 14;
 	
+	// FF has no teleporters or double jumps, so it reuses those bits - [APG]RoboCop[CL]
 	static constexpr int W_FL_DOUBLEJUMP     = 1 << 15;
 	static constexpr int W_FL_PRONE          = 1 << 15;
 	static constexpr int W_FL_TELE_ENTRANCE  = 1 << 16;
