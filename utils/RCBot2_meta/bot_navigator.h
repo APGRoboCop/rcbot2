@@ -527,6 +527,9 @@ private:
 
 	// When a bot parked beside its node gives up and advances (0 = not parked) - [APG]RoboCop[CL]
 	float m_fParkedAtNodeTime = 0.0f;
+	// Back-to-back force-advances mean the way is blocked - [APG]RoboCop[CL]
+	float m_fForceAdvanceSpree = 0.0f;
+	int m_iForceAdvanceCount = 0;
 };
 
 class CNavMeshNavigator : public IBotNavigator
