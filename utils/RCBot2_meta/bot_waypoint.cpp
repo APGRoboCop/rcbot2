@@ -1404,6 +1404,10 @@ void CWaypointNavigator :: updatePosition ()
 		{
 			const int iWaypointID = CWaypoints::getWaypointIndex(pWaypoint);
 
+			// Let the waypoint update its cached state - [APG]RoboCop[CL]
+			if ( !bForceAdvance )
+				pWaypoint->botTouch(m_pBot,CWaypoints::getWaypoint(m_iPrevWaypoint));
+
 			fPrevBelief = getBelief(iWaypointID);
 
 			// Bot passed into this waypoint safely, update belief
@@ -1627,9 +1631,33 @@ bool CWaypoint :: touched (const Vector& vOrigin, const Vector& vOffset, const f
 	return false;
 }
 
-// TODO: Needs implemented properly [APG]RoboCop[CL]
-void CWaypoint::botTouch(CBot* pBot)
+void CWaypoint::botTouch(CBot* pBot, CWaypoint* pPrevWaypoint)
 {
+	if ( pBot == nullptr )
+		return;
+
+	const float fTime = engine->Time();
+
+	m_bIsReachable = true;
+	m_fCheckReachableTime = fTime + 1.0f;
+
+	if ( hasFlag(CWaypointTypes::W_FL_WAIT_GROUND) )
+	{
+		const int *pFlags = CClassInterface::getPlayerFlagsPointer(pBot->getEdict());
+
+		if ( pFlags != nullptr && (*pFlags & FL_ONGROUND) != 0 && !pBot->onLadder() )
+		{
+			m_bHasGround = true;
+			m_fNextCheckGroundTime = fTime + 1.0f;
+		}
+	}
+
+	if ( pPrevWaypoint != nullptr && pPrevWaypoint != this &&
+		hasFlag(CWaypointTypes::W_FL_OPENS_LATER) &&
+		!pPrevWaypoint->hasFlag(CWaypointTypes::W_FL_TELEPORT_CHEAT) )
+	{
+		pPrevWaypoint->setPathOpened(m_vOrigin,true);
+	}
 }
 
 // get the colour of this waypoint in WptColor format

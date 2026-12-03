@@ -354,7 +354,8 @@ public:
 	//bool touched ( edict_t *pEdict );
 	bool touched(const Vector& vOrigin, const Vector& vOffset, float fTouchDist, bool onground = true);
 
-	static void botTouch ( CBot *pBot ); // TODO: Needs implemented properly [APG]RoboCop[CL]
+	// Called when a bot reaches this waypoint - [APG]RoboCop[CL]
+	void botTouch ( CBot *pBot, CWaypoint *pPrevWaypoint = nullptr );
 
 	void freeMapMemory()
 	{
