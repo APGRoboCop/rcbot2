@@ -435,6 +435,12 @@ public:
 
 	static constexpr int W_FILE_FL_VISIBILITY = 1;
 
+	// CWaypointMapTrailer tag (8 chars, no terminator)
+	static constexpr char WAYPOINT_MAP_TRAILER_TAG[9] = "RCBOTMAP";
+
+	// Current map's .bsp size (0 if unreadable)
+	static unsigned int currentMapBspSize ();
+
 	static void init (const char *pszAuthor = nullptr, const char *pszModifiedBy = nullptr);
 
 	static int getWaypointIndex(CWaypoint* pWpt)
