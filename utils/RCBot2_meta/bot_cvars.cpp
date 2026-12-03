@@ -32,6 +32,8 @@ ConVar rcbot_ff_ac_spread("rcbot_ff_ac_spread", "0.05", 0, "FF assault cannon ai
 ConVar rcbot_ff_bunnyhop("rcbot_ff_bunnyhop", "1", 0, "FF bots bunnyhop while travelling out of combat (0 = always run)");
 
 ConVar bot_cmd_enable_wpt_sounds("rcbot_enable_wpt_sounds", "1", 0, "Enable/disable sound effects when editing waypoints");
+// A different .bsp size means the map changed since the waypoints were saved - [APG]RoboCop[CL]
+ConVar rcbot_wpt_bsp_check("rcbot_wpt_bsp_check", "1", 0, "When a map's .bsp size differs from the one its waypoints were saved against: 0 = ignore, 1 = warn, 2 = refuse to load them");
 //ConVar bot_general_difficulty("rcbot_skill", "0.8", 0, "General difficulty of the bots. 0.5 = stock, < 0.5 easier, > 0.5 = harder");//TODO: Broken! [APG]RoboCop[CL]
 ConVar bot_visrevs_clients("rcbot_visrevs_clients", "3", 0, "how many revs the bot searches for visible players and enemies, lower to reduce cpu usage");
 ConVar bot_spyknifefov("rcbot_spyknifefov", "80", 0, "the FOV from the enemy that spies must backstab from");

@@ -65,6 +65,14 @@ public:
 	int iFlags;
 };
 
+// Follows the last waypoint and holds the map's .bsp size - [APG]RoboCop[CL]
+class CWaypointMapTrailer
+{
+public:
+	char szTag[8];          // WAYPOINT_MAP_TRAILER_TAG, not NUL-terminated
+	unsigned int iBspSize;  // 0 = unknown
+};
+
 struct edict_wpt_pair_t
 {
 	MyEHandle pEdict; // MyEHandle fixes problems with reused edict slots

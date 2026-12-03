@@ -1830,6 +1830,21 @@ void CWaypoints :: updateWaypointPairs (std::vector<edict_wpt_pair_t>* pPairs, c
 		pWpt++;
 	}
 }
+
+// Map .bsp size, read as the engine does for .nav files - [APG]RoboCop[CL]
+unsigned int CWaypoints :: currentMapBspSize ()
+{
+	if ( filesystem == nullptr )
+		return 0;
+
+	char szBsp[256];
+
+	snprintf(szBsp, sizeof(szBsp), "maps/%s.bsp", CBotGlobals::getMapName());
+
+	const unsigned int iSize = filesystem->Size(szBsp);
+
+	return iSize == static_cast<unsigned int>(-1) ? 0 : iSize; // not found reads as "unknown"
+}
 /////////////////////////////////////////////////////////////////////////////////////
 // save waypoints (visibilitymade saves having to work out visibility again)
 // pPlayer is the person who called the command to save, NULL if automatic
@@ -1919,6 +1934,14 @@ bool CWaypoints :: save (const bool bVisiblityMade, const edict_t* pPlayer, cons
 		pWpt->save(bfp);
 	}
 
+	// Trailer goes last so older builds still load the file - [APG]RoboCop[CL]
+	CWaypointMapTrailer trailer;
+
+	std::memcpy(trailer.szTag, WAYPOINT_MAP_TRAILER_TAG, sizeof(trailer.szTag));
+	trailer.iBspSize = currentMapBspSize();
+
+	bfp.write(reinterpret_cast<char*>(&trailer), sizeof(CWaypointMapTrailer));
+
 	bfp.close();
 
 	//CWaypointDistances::reset();
@@ -1999,6 +2022,40 @@ bool CWaypoints :: load (const char *szMapName)
 	}
 	else
 		snprintf(m_szWelcomeMessage, sizeof(m_szWelcomeMessage), "Waypoints Loaded");
+
+	// Check the .bsp size before loading anything - [APG]RoboCop[CL]
+	if (szMapName == nullptr && rcbot_wpt_bsp_check.GetInt() > 0)
+	{
+		const std::streampos posWaypoints = bfp.tellg();
+		CWaypointMapTrailer trailer;
+
+		bfp.seekg(-static_cast<std::streamoff>(sizeof(CWaypointMapTrailer)), std::ios::end);
+		bfp.read(reinterpret_cast<char*>(&trailer), sizeof(CWaypointMapTrailer));
+
+		const bool bHasTrailer = bfp.gcount() == static_cast<std::streamsize>(sizeof(CWaypointMapTrailer)) &&
+			std::memcmp(trailer.szTag, WAYPOINT_MAP_TRAILER_TAG, sizeof(trailer.szTag)) == 0;
+
+		bfp.clear();
+		bfp.seekg(posWaypoints);
+
+		const unsigned int iMapSize = bHasTrailer ? currentMapBspSize() : 0;
+
+		if (bHasTrailer && trailer.iBspSize != 0 && iMapSize != 0 && trailer.iBspSize != iMapSize)
+		{
+			if (rcbot_wpt_bsp_check.GetInt() >= 2)
+			{
+				logger->Log(LogLevel::ERROR, "Waypoints for %s were saved against a %u byte .bsp but this map is %u bytes - not loaded (rcbot_wpt_bsp_check 2)",
+					CBotGlobals::getMapName(), trailer.iBspSize, iMapSize);
+				snprintf(m_szWelcomeMessage, sizeof(m_szWelcomeMessage), "Waypoints not loaded: made for a different version of this map");
+				return false;
+			}
+
+			logger->Log(LogLevel::WARN, "Waypoints for %s were saved against a %u byte .bsp but this map is %u bytes - it has changed since, so check the waypoints and re-save them",
+				CBotGlobals::getMapName(), trailer.iBspSize, iMapSize);
+			std::strncat(m_szWelcomeMessage, " (made for a different version of this map)",
+				sizeof(m_szWelcomeMessage) - std::strlen(m_szWelcomeMessage) - 1);
+		}
+	}
 
 	const int iSize = header.iNumWaypoints;
 
