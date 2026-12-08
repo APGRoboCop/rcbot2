@@ -1222,7 +1222,8 @@ void CBot :: updateConditions ()
 				if ( !m_pLastEnemy || m_pLastEnemy != m_pEnemy)
 					enemyLost(m_pEnemy);
 
-				setLastEnemy(m_pEnemy);
+				if ( !m_pLastEnemy || m_pLastEnemy != m_pEnemy || hasSomeConditions(CONDITION_SEE_CUR_ENEMY) )
+					setLastEnemy(m_pEnemy);
 
 				removeCondition(CONDITION_SEE_CUR_ENEMY); //-V525 distinct condition flags, not copy-paste
 				removeCondition(CONDITION_SEE_ENEMY_HEAD); //-V525
@@ -2718,13 +2719,18 @@ void CBot :: getLookAtVector ()
 		{
 			try
 			{
-
-				if (m_pEnemy.get() != nullptr)
+				if (m_pEnemy.get() != nullptr && isVisible(m_pEnemy))
 				{
 					setLookAt(getAimVector(m_pEnemy));
 				}
-				else if (m_pLastEnemy)
+				else if ((m_pEnemy.get() != nullptr || m_pLastEnemy) &&
+					m_fLastSeeEnemy + 5.0f > engine->Time())
 					setLookAt(m_vLastSeeEnemy);
+				else
+				{
+					setLookAtTask(LOOK_WAYPOINT);
+					return;
+				}
 
 				if (bDebug)
 					CClients::clientDebugMsg(BOT_DEBUG_LOOK, "LOOK_ENEMY", this);
@@ -2738,10 +2744,14 @@ void CBot :: getLookAtVector ()
 		break;
 	case LOOK_LAST_ENEMY:
 		{
-			if ( m_pLastEnemy )
+			if ( m_pLastEnemy && m_fLastSeeEnemy + 5.0f > engine->Time() )
 				setLookAt(m_vLastSeeEnemy);
-			//else
-			// LOOK_WAYPOINT, below
+			else
+			{
+				setLookAtTask(LOOK_WAYPOINT);
+				return;
+			}
+
 			if ( bDebug )
 				CClients::clientDebugMsg(BOT_DEBUG_LOOK,"LOOK_LAST_ENEMY",this);
 		}
@@ -2860,8 +2870,10 @@ void CBot :: getLookAtVector ()
 			{
 				if ( m_fCurrentDanger < 10.0f || (m_pNavigator->numPaths() == 0 || !m_pNavigator->randomDangerPath(&m_vLookAroundOffset))  )
 				{
-					// random
-					m_vLookAroundOffset = getEyePosition();
+					Vector vFacing;
+
+					AngleVectors(QAngle(0.0f, m_vViewAngles.y, 0.0f), &vFacing);
+					m_vLookAroundOffset = getEyePosition() + vFacing * 256.0f;
 				}
 
 				m_fLookAroundTime = engine->Time() + randomFloat(2.0f,3.0f);
