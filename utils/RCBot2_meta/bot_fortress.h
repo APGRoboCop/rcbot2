@@ -809,7 +809,7 @@ public:
 	bool hasGunslinger () const;
 
 	// CTF: the sentry spot nearest our intel while no team gun covers it, else nullptr - [APG]RoboCop[CL]
-	CWaypoint *getIntelSentryWaypoint ();
+	CWaypoint *getIntelSentryWaypoint () const;
 
 	void highFivePlayer ( edict_t *pPlayer, float fYaw ) const;
 
