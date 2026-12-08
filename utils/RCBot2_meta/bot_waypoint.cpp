@@ -3500,8 +3500,9 @@ void CWaypointTypes:: printInfo ( CWaypoint *pWpt, edict_t *pPrintTo, const floa
 {
 	const CBotMod *pCurrentMod = CBotGlobals::getCurrentMod();
 	char szMessage[1024];
-	Q_snprintf(szMessage, 1024, "Waypoint ID %d (Area = %d | Radius = %0.1f)[", CWaypoints::getWaypointIndex(pWpt),
-			   pWpt->getArea(), static_cast<double>(pWpt->getRadius()));	
+	// out/in = paths leaving/arriving this waypoint - [APG]RoboCop[CL]
+	Q_snprintf(szMessage, 1024, "Waypoint ID %d (Area = %d | Radius = %0.1f | out:%d in:%d)[", CWaypoints::getWaypointIndex(pWpt),
+			   pWpt->getArea(), static_cast<double>(pWpt->getRadius()), pWpt->numPaths(), pWpt->numPathsToThisWaypoint());
 
 	if ( pWpt->getFlags() )
 	{
