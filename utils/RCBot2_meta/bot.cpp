@@ -1906,8 +1906,6 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 		btn_string,
 		szCurWeapon,
 		iCurWeaponAmmo,
-		szLocation,
-		szEnemySG,
 		m_fCurrentDanger / MAX_BELIEF * 100,
 		pEnemy != nullptr ? pEnemy->GetClassName() : "none",
 		p != nullptr ? p->GetName() : "none",
