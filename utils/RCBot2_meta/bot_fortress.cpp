@@ -385,7 +385,7 @@ bool CBotTF2 :: hasGunslinger () const
 	return m_iClass == TF_CLASS_ENGINEER && CWeapons::findWeapon(m_pEdict, "tf_weapon_robot_arm") != nullptr;
 }
 
-CWaypoint *CBotTF2 :: getIntelSentryWaypoint ()
+CWaypoint *CBotTF2 :: getIntelSentryWaypoint () const
 {
 	static constexpr float kIntelCover = 1200.0f;
 
@@ -2375,7 +2375,10 @@ void CBotTF2 :: checkBuildingsValid (bool bForce) // force check carrying
 
 	if ( m_pDispenser )
 	{
-		if ( (!CBotGlobals::entityIsValid(m_pDispenser) || !CBotGlobals::entityIsAlive(m_pDispenser) || !CTeamFortress2Mod::isDispenser(m_pDispenser,m_iTeam) || CTeamFortress2Mod::isMapType(TF_MAP_BOSS)) && !((std::strncmp(szmapname, "koth_lakeside_event", 19) == 0 || std::strncmp(szmapname, "koth_viaduct_event", 18) == 0) && (CTeamFortress2Mod::isBossSummoned())))
+		if ((!CBotGlobals::entityIsValid(m_pDispenser) || !CBotGlobals::entityIsAlive(m_pDispenser) || !
+			CTeamFortress2Mod::isDispenser(m_pDispenser, m_iTeam) || CTeamFortress2Mod::isMapType(TF_MAP_BOSS)) && !((
+			std::strncmp(szmapname, "koth_lakeside_event", 19) == 0 || std::strncmp(szmapname, "koth_viaduct_event", 18)
+			== 0) && (CTeamFortress2Mod::isBossSummoned())))
 		{
 			m_pDispenser = nullptr;
 			m_prevDispHealth = 0;
