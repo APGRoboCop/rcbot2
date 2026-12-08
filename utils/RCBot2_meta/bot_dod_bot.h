@@ -310,6 +310,11 @@ private:
 	float m_fNextCheckAlone; // to see if bot should tell others to stick together
 	float m_fIdleReloadFor; // m_fLastSeeEnemy value we last did an idle reload for -burnssos
 
+	// Aim error (rcbot_dod_aim_error), held for a moment between rerolls - [APG]RoboCop[CL]
+	float m_fAimErrorYaw;
+	float m_fAimErrorPitch;
+	float m_fNextAimErrorTime;
+
 	bool m_bDroppedAmmoThisRound;
 
 	MyEHandle m_pNearestDeadTeamMate;

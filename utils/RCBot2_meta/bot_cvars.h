@@ -78,6 +78,7 @@ extern ConVar rcbot_runplayercmd_dods;
 extern ConVar rcbot_ladder_offs;
 extern ConVar rcbot_ffa;
 extern ConVar rcbot_prone_enemy_only;
+extern ConVar rcbot_dod_aim_error;
 extern ConVar rcbot_menu_update_time1;
 extern ConVar rcbot_menu_update_time2;
 extern ConVar rcbot_autowaypoint_dist;

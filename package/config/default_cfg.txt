@@ -115,6 +115,9 @@ rcbot_shoot_breakable_dist 128.0
 # The cosine of the angle bots should worry about breaking objects at (default = 0.9) ~= 25 degrees
 rcbot_shoot_breakable_cos 0.9
 #
+# Most degrees a bot with aim_skill 0 aims off an enemy player (aim_skill 100 = none, 0 = off)
+rcbot_dod_aim_error 5.0
+#
 ####### HL2DM Settings #######
 #
 # The distance from an obstacle the bot will jump

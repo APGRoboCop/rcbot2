@@ -136,6 +136,10 @@ void CDODBot :: init (const bool bVarInit)
 	m_fChangeClassTime = 0.0f;
 	m_bCheckClass = false;
 	m_pWantToProne = nullptr;
+
+	m_fAimErrorYaw = 0.0f;
+	m_fAimErrorPitch = 0.0f;
+	m_fNextAimErrorTime = 0.0f;
 }
 
 void CDODBot :: setup ()
@@ -3663,6 +3667,42 @@ void CDODBot :: modAim ( edict_t *pEntity, Vector &v_origin,
 				*v_desired_offset = *v_desired_offset + Vector(randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb,randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb,randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb);
 				//return vAim = vAim + Vector(randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb,randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb,randomFloat(-SMOKE_RADIUS,SMOKE_RADIUS)*smokeinfo->fProb);
 			}
+		}
+	}
+
+	// Aim off an enemy player by up to rcbot_dod_aim_error degrees, less with higher aim_skill - [APG]RoboCop[CL]
+	const float fMaxError = rcbot_dod_aim_error.GetFloat();
+
+	if ( fMaxError > 0.0f && !rcbot_supermode.GetBool() &&
+		index > 0 && index <= gpGlobals->maxClients &&
+		pWp != nullptr && !pWp->isMelee() && !pWp->isProjectile() )
+	{
+		// Hold each error for a moment, else the aim smoothing averages it away - [APG]RoboCop[CL]
+		if ( m_fNextAimErrorTime < engine->Time() )
+		{
+			const float fError = fMaxError * (1.0f - m_pProfile->m_fAimSkill);
+
+			m_fAimErrorYaw = randomFloat(-fError, fError);
+			m_fAimErrorPitch = randomFloat(-fError, fError) * 0.5f;
+			m_fNextAimErrorTime = engine->Time() + randomFloat(0.3f, 0.6f);
+		}
+
+		// Turn the angles into an offset across the line of sight - [APG]RoboCop[CL]
+		const Vector vToAim = v_origin + *v_desired_offset - getEyePosition();
+		const float fAimDist = vToAim.Length();
+
+		if ( fAimDist > 1.0f )
+		{
+			QAngle qAim;
+			Vector vRight;
+			Vector vUp;
+
+			VectorAngles(vToAim / fAimDist, qAim);
+			AngleVectors(qAim, nullptr, &vRight, &vUp);
+
+			*v_desired_offset = *v_desired_offset
+				+ vRight * (std::tan(DEG2RAD(m_fAimErrorYaw)) * fAimDist)
+				+ vUp * (std::tan(DEG2RAD(m_fAimErrorPitch)) * fAimDist);
 		}
 	}
 

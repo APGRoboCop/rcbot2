@@ -100,6 +100,7 @@ ConVar rcbot_runplayercmd_dods("rcbot_runplayer_cmd_dods", "417", 0, "offset of 
 ConVar rcbot_ladder_offs("rcbot_ladder_offs", "42", 0, "difference in height for bot to think it has touched the ladder waypoint");
 ConVar rcbot_ffa("rcbot_ffa", "0", 0, "Free for all mode -- bots shoot everyone");
 ConVar rcbot_prone_enemy_only("rcbot_prone_enemy_only", "1", 0, "if 1 bots only prone in DOD:S when they have an enemy");
+ConVar rcbot_dod_aim_error("rcbot_dod_aim_error", "5.0", 0, "DOD:S: most degrees a bot with aim_skill 0 aims off an enemy player (aim_skill 100 = none, 0 = off)", true, 0.0f, true, 45.0f);
 ConVar rcbot_menu_update_time1("rcbot_menu_update_time1", "0.04", 0, "time to update menus [displaying message]");
 ConVar rcbot_menu_update_time2("rcbot_menu_update_time2", "0.2", 0, "time to update menus [interval]");
 ConVar rcbot_autowaypoint_dist("rcbot_autowpt_dist", "150.0", 0, "distance for autowaypoints to be placed");
