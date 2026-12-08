@@ -2912,23 +2912,12 @@ void CWaypoints :: autoFix (const bool bAutoFixNonArea)
 
 void CWaypoints :: checkAreas ( edict_t *pActivator )
 {
-	const int *iNumAreas = CTeamFortress2Mod::m_ObjectiveResource.m_iNumControlPoints;
-
-	if ( iNumAreas == nullptr)
+	// No control point resource, nothing to check
+	if ( CTeamFortress2Mod::m_ObjectiveResource.m_iNumControlPoints == nullptr)
 		return;
 
-	const int iNumCps = *iNumAreas + 1;
-
 	for ( int i = 0; i < numWaypoints(); i ++ )
-	{
-		if ( m_theWaypoints[i].isUsed() && m_theWaypoints[i].getFlags() > 0 )
-		{
-			if ( m_theWaypoints[i].getArea() > iNumCps )
-			{
-				CBotGlobals::botMessage(pActivator,0,"Invalid Waypoint id %d (area = %d)",i,m_theWaypoints[i].getArea());
-			}
-		}
-	}
+		m_theWaypoints[i].checkAreas(pActivator);
 }
 
 CWaypoint* CWaypoints::randomWaypointGoalNearestArea(const int iFlags, const int iTeam, const int iArea, const bool bForceArea, 
@@ -3341,7 +3330,26 @@ void CWaypoint :: removePathTo (const int iWaypointIndex)
 	}
 }
 
-void CWaypoint :: info ( edict_t *pEdict )
+void CWaypoint::checkAreas(edict_t *pActivator)
+{
+	const int *iNumAreas = CTeamFortress2Mod::m_ObjectiveResource.m_iNumControlPoints;
+
+	if ( iNumAreas == nullptr )
+		return;
+
+	if ( !m_bUsed || m_iFlags <= 0 )
+		return;
+
+	const int iNumCps = *iNumAreas + 1;
+
+	if ( m_iArea > iNumCps )
+	{
+		CBotGlobals::botMessage(pActivator,0,"Invalid Waypoint id %d (area = %d)",
+			CWaypoints::getWaypointIndex(this),m_iArea);
+	}
+}
+
+void CWaypoint::info(edict_t *pEdict)
 {
 	CWaypointTypes::printInfo(this,pEdict);
 }
