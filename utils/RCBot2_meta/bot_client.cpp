@@ -730,7 +730,8 @@ void CClient :: think ()
 			// If we have walked off a ladder for a small amount of time
 			// Make the top/bottom ladder waypoint
 			// ****************************************************
-			if ( /*m_fCanPlaceLadder &&*/ m_fCanPlaceLadder < engine->Time())
+			// 0 means no ladder exit is pending, else this runs every frame and blocks distance waypoints - [APG]RoboCop[CL]
+			if ( m_fCanPlaceLadder > 0.0f && m_fCanPlaceLadder < engine->Time() )
 			{
 				if (m_iLastLadderWaypointIndex != -1)
 				{
@@ -754,7 +755,8 @@ void CClient :: think ()
 					}
 					else if ( iNearestWpt != m_iLastLadderWaypointIndex )
 					{
-						CWaypoint* pLadderWpt = CWaypoints::getWaypoint(m_iJoinLadderWaypointIndex);
+						// Path from where we got on the ladder to the waypoint already at the exit - [APG]RoboCop[CL]
+						CWaypoint* pLadderWpt = CWaypoints::getWaypoint(m_iLastLadderWaypointIndex);
 						if ( pLadderWpt != nullptr ) // Null check added
 						{
 							m_iJoinLadderWaypointIndex = iNearestWpt;
