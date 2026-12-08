@@ -1851,6 +1851,12 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 
 	const int iTeam = getTeam();
 	const int iNearestWpt = CWaypointLocations::NearestWaypoint(getOrigin(), CWaypointLocations::REACHABLE_RANGE, -1, true, false, true, nullptr, false, iTeam);
+	const int iRouteSize = m_pNavigator->getRouteSize(); // 0 = no onward route (dead-end / disconnected)
+	// Outgoing/incoming path counts of the nearest node -- "out:0" with "in" non-zero is a
+	// ONE-WAY trap (bots path in but can't leave), the usual cause of Route:0. [APG]RoboCop[CL]
+	const CWaypoint *pNearWpt = iNearestWpt >= 0 ? CWaypoints::getWaypoint(iNearestWpt) : nullptr;
+	const int iPathsOut = pNearWpt != nullptr ? pNearWpt->numPaths() : 0;
+	const int iPathsIn = pNearWpt != nullptr ? pNearWpt->numPathsToThisWaypoint() : 0;
 
 	const CBotSchedule *pCurrentSchedule = (m_pSchedules && !m_pSchedules->isEmpty()) ? m_pSchedules->getCurrentSchedule() : nullptr;
 
@@ -1865,6 +1871,12 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 		(m_iButtons & IN_JUMP)    ? "JUMP "   : "",
 		m_fForwardSpeed, m_fSideSpeed, m_fUpSpeed);
 
+	// Current weapon + its ammo, so low-ammo / wrong-weapon (e.g. stuck on the crowbar) is
+	// visible at a glance. [APG]RoboCop[CL]
+	const CBotWeapon *pCurWeapon = getCurrentWeapon();
+	const char *szCurWeapon = (pCurWeapon != nullptr && pCurWeapon->getWeaponInfo() != nullptr) ? pCurWeapon->getWeaponInfo()->getWeaponName() : "none";
+	const int iCurWeaponAmmo = pCurWeapon != nullptr ? pCurWeapon->getAmmo(this) : 0;
+
 	snprintf(msg, msgSize,
 		"Debugging bot: %s\n \
 		Current Util: %s \n \
@@ -1873,8 +1885,9 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 		Look Task:%s\n \
 		Current Waypoint:%d\n \
 		Current Goal: %d\n \
-		Team: %d  Nearest Wpt: %d\n \
+		Team: %d  Nearest Wpt: %d [out:%d in:%d]  Route: %d\n \
 		Buttons: %s\n \
+		Weapon: %s [ammo:%d]\n \
 		Danger: %0.2f pc\n \
 		Enemy: %s (name = '%s')\n \
 		---CONDITIONS---\n%s",
@@ -1887,7 +1900,14 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 		currentGoalID,
 		iTeam,
 		iNearestWpt,
+		iPathsOut,
+		iPathsIn,
+		iRouteSize,
 		btn_string,
+		szCurWeapon,
+		iCurWeaponAmmo,
+		szLocation,
+		szEnemySG,
 		m_fCurrentDanger / MAX_BELIEF * 100,
 		pEnemy != nullptr ? pEnemy->GetClassName() : "none",
 		p != nullptr ? p->GetName() : "none",
