@@ -1010,12 +1010,13 @@ public:
 	**/
 	static float GetEntityHealthPercent(CBaseEntity* pEntity)
 	{
-		const datamap_t* pDataMap = CBaseEntity_GetDataDescMap(pEntity);
-		const unsigned offset = UTIL_FindInDataMap(pDataMap, "m_iHealth");
-		//int offset2 = UTIL_FindInDataMap(pDataMap, "m_iMaxHealth"); //unused? [APG]RoboCop[CL]
-		const int iHealth = *reinterpret_cast<int*>(reinterpret_cast<char*>(pEntity) + offset);
-		const int iMaxHealth = *reinterpret_cast<int*>(reinterpret_cast<char*>(pEntity) + offset);
-		return static_cast<float>(iHealth) / static_cast<float>(iMaxHealth);
+		const int iMaxHealth = GetEntityMaxHealth(pEntity);
+
+		// Entities with no max health set would divide by zero - [APG]RoboCop[CL]
+		if (iMaxHealth <= 0)
+			return 0.0f;
+
+		return static_cast<float>(GetEntityHealth(pEntity)) / static_cast<float>(iMaxHealth);
 	}
 };
 
