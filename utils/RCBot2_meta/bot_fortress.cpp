@@ -8126,17 +8126,6 @@ void CBotTF2::pointCaptured(int iPoint, int iTeam, const char *szPointName)
 	m_pBluePayloadBomb = nullptr;
 }
 
-// Is Enemy Function
-// take a pEdict entity to check if its an enemy
-// return TRUE to "OPEN FIRE" (Attack)
-// return FALSE to ignore
-enum : std::int8_t
-{
-	RCBOT_ISENEMY_UNDEF = (-1),
-	RCBOT_ISENEMY_TRUE = 1,
-	RCBOT_ISENEMY_FALSE = 0
-};
-
 bool CBotTF2::isEnemy(edict_t* pEdict, const bool bCheckWeapons)
 {
 #ifdef RCBOT_VPROF_ENABLED

@@ -3153,12 +3153,6 @@ bool CDODBot :: hasSniperRifle () const
 	return m_pWeapons->hasWeapon(DOD_WEAPON_K98_SCOPED) || m_pWeapons->hasWeapon(DOD_WEAPON_SPRING);
 }
 
-enum : std::uint8_t
-{
-	BOT_DEFEND = 0,
-	BOT_ATTACK = 1
-};
-
 void CDODBot :: getTasks (unsigned iIgnore)
 {
 #ifdef RCBOT_VPROF_ENABLED

@@ -900,7 +900,7 @@ enum : std::uint8_t
 {
 	FLAG_PICKUP = 1,
 	FLAG_CAPTURED = 2,
-	FLAG_DEFEND = 3,
+	//FLAG_DEFEND = 3,
 	FLAG_DROPPED = 4,
 	FLAG_RETURN = 5
 };
