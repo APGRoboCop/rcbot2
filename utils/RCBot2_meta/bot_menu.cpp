@@ -316,6 +316,16 @@ void CWaypointPasteMenuItem::activate(CClient* pClient)
 	CWaypoints::addWaypoint(pClient, nullptr, nullptr, nullptr, nullptr, true);
 }
 
+// Draws one menu line: fixed on screen where the SDK has the line-offset screen text, else floating in front of the player - [APG]RoboCop[CL]
+static void drawMenuLine(const Vector& vOrigin, const int iLine, const float fDuration, const WptColor& color, const char* szText)
+{
+#if SOURCE_ENGINE == SE_TF2 || SOURCE_ENGINE == SE_HL2DM || SOURCE_ENGINE == SE_DODS || SOURCE_ENGINE == SE_CSS
+	debugoverlay->AddScreenTextOverlay(0.135f, 0.4f, iLine, fDuration, color.r, color.g, color.b, color.a, szText);
+#else
+	debugoverlay->AddTextOverlayRGB(vOrigin, iLine, fDuration, color.r, color.g, color.b, color.a, "%s", szText);
+#endif
+}
+
 void CBotMenu::render(CClient* pClient)
 {
 	WptColor color;
@@ -339,14 +349,8 @@ void CBotMenu::render(CClient* pClient)
 
 	const char* pszCaption = getCaption(pClient, color);
 
-	//TODO: to allow waypoint menu work for the newer SDK2013 for CSS, DODS, HL2DM and TF2 [APG]RoboCop[CL]
-//#if SOURCE_ENGINE == SE_TF2 || SOURCE_ENGINE == SE_HL2DM 
-//	debugoverlay->AddScreenTextOverlay(0.135f, 0.4f, 0, fUpdateTime, color.r, color.g, color.b, color.a, pszCaption);
-//	debugoverlay->AddScreenTextOverlay(0.135f, 0.4f, 1, fUpdateTime, color.r, color.g, color.b, color.a, "----------------");
-//#else
-	debugoverlay->AddTextOverlayRGB(vOrigin, 0, fUpdateTime, color.r, color.g, color.b, color.a, pszCaption);
-	debugoverlay->AddTextOverlayRGB(vOrigin, 1, fUpdateTime, color.r, color.g, color.b, color.a, "----------------");
-//#endif
+	drawMenuLine(vOrigin, 0, fUpdateTime, color, pszCaption);
+	drawMenuLine(vOrigin, 1, fUpdateTime, color, "----------------");
 	/*
 		Vector screen;
 		Vector point = Vector(0,0,0);
@@ -360,7 +364,9 @@ void CBotMenu::render(CClient* pClient)
 
 		pszCaption = item->getCaption(pClient, color);
 
-		debugoverlay->AddTextOverlayRGB(vOrigin, i + 2, fUpdateTime, color.r, color.g, color.b, color.a, "%d. %s", i == 9 ? 0 : i + 1, pszCaption);
+		char szItem[128];
+		snprintf(szItem, sizeof(szItem), "%d. %s", i == 9 ? 0 : i + 1, pszCaption);
+		drawMenuLine(vOrigin, i + 2, fUpdateTime, color, szItem);
 	}
 }
 
