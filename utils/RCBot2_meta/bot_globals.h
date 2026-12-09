@@ -212,8 +212,6 @@ public:
 
 	static edict_t *playerByUserId(int iUserId);
 
-	static bool isCurrentMod (eModId modid); //TODO: not implemented? [APG]RoboCop[CL]
-
 	static bool checkOpensLater (const Vector& vSrc, const Vector& vDest);
 
 	static bool setupMapTime() { return m_fMapStartTime <= 0.0f; }
