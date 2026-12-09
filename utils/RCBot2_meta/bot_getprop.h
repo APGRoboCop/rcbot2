@@ -903,14 +903,27 @@ public:
 	* 
 	* @param pEntity	The entity to read
 	* @param prop		The property to read
-	* @return			The property value
+	* @param size		Field size in bytes: 1 = bool/char, 2 = short, 4 = int (as SourceMod's GetEntProp)
+	* @return			The property value, or 0 if the prop isn't found
 	**/
-	static int GetEntPropInt(CBaseEntity *pEntity, const char *prop)
+	static int GetEntPropInt(CBaseEntity *pEntity, const char *prop, const int size = 4)
 	{
 		const datamap_t* pDataMap = CBaseEntity_GetDataDescMap(pEntity);
 		const unsigned offset = UTIL_FindInDataMap(pDataMap, prop);
-		const int propvalue = *reinterpret_cast<int*>(reinterpret_cast<uint8_t*>(pEntity) + offset); // TODO: bit count?
-		return propvalue;
+
+		// Offset 0 means not found; reading there would return the vtable pointer - [APG]RoboCop[CL]
+		if (offset == 0)
+			return 0;
+
+		uint8_t* pField = reinterpret_cast<uint8_t*>(pEntity) + offset;
+
+		// Read only the field's own bytes, not its neighbours' - [APG]RoboCop[CL]
+		if (size == 1)
+			return *pField;
+		if (size == 2)
+			return *reinterpret_cast<int16_t*>(pField);
+
+		return *reinterpret_cast<int*>(pField);
 	}
 
 	/**
