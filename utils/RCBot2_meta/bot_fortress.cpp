@@ -177,10 +177,20 @@ void CBotTF2 :: hearVoiceCommand ( edict_t *pPlayer, const byte voiceCmd )
 		medicCalled(pPlayer);
 		break;
 	case TF_VC_SENTRYHERE: // hear 'put sentry here' 
-		// if I'm carrying a sentry just drop it here
+	case TF_VC_DISPENSERHERE:
+	case TF_VC_TELEPORTERHERE:
+		// if I'm carrying that building just drop it here
 		if ( getClass() == TF_CLASS_ENGINEER )
 		{
-			if ( m_bIsCarryingObj && m_bIsCarryingSentry )
+			// Only answer the call for the building being carried - [APG]RoboCop[CL]
+			bool bCarryingAsked = m_bIsCarryingSentry;
+
+			if ( voiceCmd == TF_VC_DISPENSERHERE )
+				bCarryingAsked = m_bIsCarryingDisp;
+			else if ( voiceCmd == TF_VC_TELEPORTERHERE )
+				bCarryingAsked = m_bIsCarryingTeleEnt || m_bIsCarryingTeleExit;
+
+			if ( m_bIsCarryingObj && bCarryingAsked )
 			{
 				if ( isVisible(pPlayer) && (distanceFrom(pPlayer) < 512) )
 				{
