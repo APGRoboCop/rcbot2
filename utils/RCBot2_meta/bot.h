@@ -537,6 +537,9 @@ public:
 		return ret;
 	}
 
+	// Makes the current path task fail, so the bot plans a new route - [APG]RoboCop[CL]
+	void failNextMove () { m_bFailNextMove = true; }
+
 	edict_t *getAvoidEntity () { return m_pAvoidEntity; }
 
 	void setAvoidEntity ( edict_t *pEntity ) { m_pAvoidEntity = pEntity; }

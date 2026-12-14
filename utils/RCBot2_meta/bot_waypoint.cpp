@@ -1404,15 +1404,22 @@ void CWaypointNavigator :: updatePosition ()
 			{
 				if ( ++m_iForceAdvanceCount >= 2 )
 				{
-					failMove();
-					clear();
+					// Fail the path task rather than clear the route, which counted as reaching the goal - [APG]RoboCop[CL]
+					m_pBot->failNextMove();
 					m_iForceAdvanceCount = 0;
+					bForceAdvance = false;
 				}
 			}
 			else
 				m_iForceAdvanceCount = 1;
 
 			m_fForceAdvanceSpree = engine->Time() + 8.0f;
+
+			if ( bForceAdvance )
+			{
+				m_pBot->jump(); // nudge over a small lip/step on the way out
+				bTouched = true;
+			}
 		}
 
 		if ( bTouched )
