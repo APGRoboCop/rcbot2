@@ -1395,8 +1395,6 @@ void CWaypointNavigator :: updatePosition ()
 
 		if ( bForceAdvance )
 		{
-			m_pBot->jump(); // nudge over a small lip/step on the way out
-			bTouched = true;
 			m_fParkedAtNodeTime = 0.0f;
 
 			// Two force-advances in a row means it's blocked, so re-path - [APG]RoboCop[CL]
