@@ -2646,12 +2646,20 @@ void CBotTFRocketJump :: execute (CBot *pBot, CBotSchedule *pSchedule)
 		if (m_fTime <= 0.0f)
 		{
 			m_fTime = fNow+randomFloat(4.0f,5.0f);
-			// 0.8s covers the launcher's deploy and its refire delay - [APG]RoboCop[CL]
 			m_fJumpTime = fNow + 0.8f;
 		}
 
-		if (tf2Bot->rocketJump(&m_iState, &m_fJumpTime) == BOT_FUNC_COMPLETE)
+		if (pBotWeapon->getClip1(pBot) == 0)
+		{
+			if (pBotWeapon->getAmmo(pBot) == 0)
+				fail();
+			else
+				pBot->reload();
+		}
+
+		else if (tf2Bot->rocketJump(m_vLanding, m_fJumpTime < fNow) == BOT_FUNC_COMPLETE)
 			complete();
+
 		else if ( m_fTime < fNow )
 		{
 			fail();

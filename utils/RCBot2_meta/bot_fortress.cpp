@@ -7699,10 +7699,7 @@ eBotFuncState CBotTF2 :: rocketJump (const Vector& vLanding, const bool bCanFire
 			{
 				m_pButtons->tap(IN_ATTACK);
 
-				return BOT_FUNC_COMPLETE;
-			}
-		}
-		break;
+		return BOT_FUNC_COMPLETE;
 	}
 
 	return BOT_FUNC_CONTINUE;
