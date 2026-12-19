@@ -1094,11 +1094,12 @@ private:
 class CBotTFRocketJump : public CBotTask
 {
 public:
-	CBotTFRocketJump(); // going here
+	CBotTFRocketJump(const Vector& vLanding);
 
 	void execute(CBot* pBot, CBotSchedule* pSchedule) override;
 	void debugString(char* string, unsigned bufferSize) override;
 private:
+	Vector m_vLanding;
 	float m_fTime;
 	float m_fJumpTime;
 	//int m_iState;

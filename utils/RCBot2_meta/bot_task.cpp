@@ -2600,7 +2600,7 @@ void CMoveToTask :: execute ( CBot *pBot, CBotSchedule *pSchedule )
 
 ///////////////////////////////////////////////////
 
-CBotTFRocketJump :: CBotTFRocketJump ()
+CBotTFRocketJump :: CBotTFRocketJump (const Vector& vLanding) : m_vLanding(vLanding)
 {
 	m_fTime = 0.0f;
 	m_fJumpTime = 0.0f;
@@ -2641,15 +2641,26 @@ void CBotTFRocketJump :: execute (CBot *pBot, CBotSchedule *pSchedule)
 	else
 	{
 		CBotTF2 *tf2Bot = static_cast<CBotTF2*>(pBot);
+		const float fNow = engine->Time();
 
 		if (m_fTime <= 0.0f)
 		{
-			m_fTime = engine->Time()+randomFloat(4.0f,5.0f);
+			m_fTime = fNow+randomFloat(4.0f,5.0f);
+			// 0.8s covers the launcher's deploy and its refire delay - [APG]RoboCop[CL]
+			m_fJumpTime = fNow + 0.8f;
 		}
 
-		if ( tf2Bot->rocketJump(&m_iState,&m_fJumpTime) == BOT_FUNC_COMPLETE )
+		// Reload first: an empty clip would jump with no blast - [APG]RoboCop[CL]
+		if ( pBotWeapon->getClip1(pBot) == 0 )
+		{
+			if ( pBotWeapon->getAmmo(pBot) == 0 )
+				fail();
+			else
+				pBot->reload();
+		}
+		else if ( tf2Bot->rocketJump(m_vLanding, m_fJumpTime < fNow) == BOT_FUNC_COMPLETE )
 			complete();
-		else if ( m_fTime < engine->Time() )
+		else if ( m_fTime < fNow )
 		{
 			fail();
 		}

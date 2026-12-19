@@ -7201,10 +7201,17 @@ void CBotTF2 :: touchedWpt ( CWaypoint *pWaypoint , const int iNextWaypoint, con
 
 				if ( getClass() == TF_CLASS_SOLDIER )
 				{
-					pWeapon = m_pWeapons->getWeapon(CWeapons::getWeapon(TF2_WEAPON_ROCKETLAUNCHER));
+					const Vector vLanding = getNavigator()->getNextPoint();
+					const Vector vTakeOff = pWaypoint->getOrigin();
 
-					if ( pWeapon && pWeapon->hasWeapon() )
-						m_pSchedules->addFront(new CBotSchedule(new CBotTFRocketJump()));
+					// Only on the link that needs a rocket: a ledge too high to jump, or a long gap - [APG]RoboCop[CL]
+					if ( vLanding.z - vTakeOff.z > 54.0f || (vLanding - vTakeOff).Length2D() > 400.0f )
+					{
+						pWeapon = m_pWeapons->getWeapon(CWeapons::getWeapon(TF2_WEAPON_ROCKETLAUNCHER));
+
+						if ( pWeapon && pWeapon->hasWeapon() )
+							m_pSchedules->addFront(new CBotSchedule(new CBotTFRocketJump(vLanding)));
+					}
 				}
 				else if ( (getClass() == TF_CLASS_DEMOMAN) && rcbot_demo_jump.GetBool() )
 				{
