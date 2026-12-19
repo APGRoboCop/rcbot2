@@ -7674,7 +7674,7 @@ void CBotTF2 :: checkDependantEntities ()
 	CBotFortress::checkDependantEntities();
 }
 
-eBotFuncState CBotTF2 :: rocketJump(int *iState,float *fTime)
+eBotFuncState CBotTF2 :: rocketJump (const Vector& vLanding, const bool bCanFire)
 {
 	setLookAtTask(LOOK_GROUND);
 	m_bIncreaseSensitivity = true;
