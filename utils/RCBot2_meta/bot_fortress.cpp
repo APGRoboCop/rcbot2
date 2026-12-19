@@ -7682,8 +7682,7 @@ eBotFuncState CBotTF2 :: rocketJump (const Vector& vLanding, const bool bCanFire
 	// ~50 deg reaches furthest; steeper for higher ledges, up to 80 (from smbl's measured jump heights) - [APG]RoboCop[CL]
 	const float fPitch = std::clamp(50.0f + (vToLanding.z - 227.0f) * 0.136f, 50.0f, 80.0f);
 
-	// Aim down and behind, away from the landing, so the blast throws the soldier toward it - [APG]RoboCop[CL]
-	float fShotYaw = fHeading + 180.0f + rocketJumpYawOffset(fPitch);
+	float fShotYaw = fHeading + 180.0f;
 	CBotGlobals::fixFloatAngle(&fShotYaw);
 
 	const QAngle angShot(fPitch, fShotYaw, 0.0f);
