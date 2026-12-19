@@ -2650,15 +2650,7 @@ void CBotTFRocketJump :: execute (CBot *pBot, CBotSchedule *pSchedule)
 			m_fJumpTime = fNow + 0.8f;
 		}
 
-		// Reload first: an empty clip would jump with no blast - [APG]RoboCop[CL]
-		if ( pBotWeapon->getClip1(pBot) == 0 )
-		{
-			if ( pBotWeapon->getAmmo(pBot) == 0 )
-				fail();
-			else
-				pBot->reload();
-		}
-		else if ( tf2Bot->rocketJump(m_vLanding, m_fJumpTime < fNow) == BOT_FUNC_COMPLETE )
+		if (tf2Bot->rocketJump(&m_iState, &m_fJumpTime) == BOT_FUNC_COMPLETE)
 			complete();
 		else if ( m_fTime < fNow )
 		{
