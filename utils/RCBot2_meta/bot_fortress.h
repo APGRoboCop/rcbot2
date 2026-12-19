@@ -1081,15 +1081,11 @@ enum : std::uint8_t
 class CBotFF : public CBotFortress
 {
 	float m_fSpawnRetryTime = 0.0f;
-	// Time at which the bot should start pressing buttons to trigger respawn.
-	// Before this time, all buttons are released to allow LIFE_DEAD -> LIFE_RESPAWNABLE.
 	float m_fSpawnPressTime = 0.0f;
-	// Time when the class command was first sent (for retry logic).
 	float m_fClassCommandTime = 0.0f;
 	bool m_bHasEverSpawned = false;
 	bool m_bSetClassAutoKill = false;
 	int m_iSpawnRetries = 0;
-	// Next time (engine->Time) the bot may start priming/throwing a grenade.
 	float m_fThrowGrenadeTime = 0.0f;
 public:
 	CBotFF() = default;
