@@ -843,7 +843,7 @@ public:
 
 	void pointsUpdated ( );
 
-	eBotFuncState rocketJump(const Vector& vLanding, bool bCanFire);
+	eBotFuncState rocketJump(int* iState, float* fTime);
 
 	bool wantToFollowEnemy () override;
 
