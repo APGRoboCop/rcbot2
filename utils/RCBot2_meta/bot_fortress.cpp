@@ -7676,28 +7676,35 @@ void CBotTF2 :: checkDependantEntities ()
 
 eBotFuncState CBotTF2 :: rocketJump (const Vector& vLanding, const bool bCanFire)
 {
-	setLookAtTask(LOOK_GROUND);
+	const Vector vToLanding = vLanding - getOrigin();
+	const float fHeading = RAD2DEG(std::atan2(vToLanding.y, vToLanding.x));
+
+	// ~50 deg reaches furthest; steeper for higher ledges, up to 80 (from smbl's measured jump heights) - [APG]RoboCop[CL]
+	const float fPitch = std::clamp(50.0f + (vToLanding.z - 227.0f) * 0.136f, 50.0f, 80.0f);
+
+	// Aim down and behind, away from the landing, so the blast throws the soldier toward it - [APG]RoboCop[CL]
+	float fShotYaw = fHeading + 180.0f + rocketJumpYawOffset(fPitch);
+	CBotGlobals::fixFloatAngle(&fShotYaw);
+
+	const QAngle angShot(fPitch, fShotYaw, 0.0f);
+	Vector vForward;
+	AngleVectors(angShot, &vForward);
+
+	stopMoving();
+	setLookVector(getEyePosition() + vForward * 256.0f);
+	setLookAtTask(LOOK_VECTOR);
 	m_bIncreaseSensitivity = true;
 
-	switch ( *iState )
-	{
-	case 0:
-		{
-			if ( (getSpeed() > 100) && (CBotGlobals::playerAngles(m_pEdict).x > 86.0f )  )
-			{
-				m_pButtons->tap(IN_JUMP);
-				*iState = *iState + 1;
-				*fTime = engine->Time() + bot_rj.GetFloat();//randomFloat(0.08,0.5);
+	const QAngle angEye = CBotGlobals::playerAngles(m_pEdict);
+	float fYawError = angEye.y - angShot.y;
+	CBotGlobals::fixFloatAngle(&fYawError);
 
-				return BOT_FUNC_CONTINUE;
-			}
-		}
-		break;
-	case 1:
-		{
-			if ( *fTime < engine->Time() )
-			{
-				m_pButtons->tap(IN_ATTACK);
+	// Jump, duck and fire on the same tick once aimed - [APG]RoboCop[CL]
+	if ( bCanFire && std::fabs(angEye.x - fPitch) < 4.0f && std::fabs(fYawError) < 4.0f )
+	{
+		m_pButtons->tap(IN_JUMP);
+		m_pButtons->tap(IN_DUCK);
+		m_pButtons->tap(IN_ATTACK);
 
 		return BOT_FUNC_COMPLETE;
 	}
