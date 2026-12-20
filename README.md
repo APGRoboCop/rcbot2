@@ -119,7 +119,8 @@ Additionally, `rcbot/logging.{h,cpp}` is released separately under the
 - Major waypointer for TF2 - LK777, RussiaTails, Witch, Francis, RevilleAJ, Waffle033
 - Major waypointer for DoDS - INsane, Gamelarg05, genmac
 - Miniz compression - Rich Geldreich and Tenacious Software LLC
-- Jump-Academy - Rocket Jump enhancements from Jump-Academy's SMBL Github
+- Rocket Jump enhancements from Jump-Academy's SMBL Github - Jump-Academy
+- Two-way pathwaypoint display - foxbot.net
 
 ## Waypointers:-
 
