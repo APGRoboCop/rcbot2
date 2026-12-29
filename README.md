@@ -41,8 +41,9 @@ functionality to control the RCBot2 plugin from SourcePawn.
 ## Installation:-
 
 1. [Install MetaMod:Source].
-	- Use [build 2.0.0.1411][MMS 1411], both to run and to build RCBot2. Builds from 1459 onwards
-	replace SourceHook with KHook, which RCBot2 and SourceMod don't support yet.
+	- Use 1.12 stable, or 2.0 up to [build 2.0.0.1411][MMS 1411]. Builds from 1459 onwards replace
+	SourceHook with KHook, which RCBot2 and SourceMod don't support yet.
+	- RCBot2 v2.0-alpha9 and the alphas before it don't load on 1.12, so use build 2.0.0.1411 for those.
 2. Download or build the RCBot2 package.
 3. Extract the package into your game directory, similar to the process of installing MM:S.
 4. Start the server.

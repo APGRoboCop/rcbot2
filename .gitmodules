@@ -39,6 +39,7 @@
 [submodule "alliedmodders/metamod-source"]
 	path = alliedmodders/metamod-source
 	url = https://github.com/alliedmodders/metamod-source
+	branch = 1.12-dev
 
 [submodule "alliedmodders/sourcemod"]
 	path = alliedmodders/sourcemod
