@@ -397,7 +397,7 @@ bool CBotVisibles::isVisible(const edict_t* pEdict) const
     const std::size_t iByte = static_cast<std::size_t>(iIndex / 8); // Use size_t for indexing [APG]RoboCop[CL]
     const int iBit = iIndex % 8;
 
-    if (iIndex < 0 || iByte > m_iMaxSize)
+    if (iIndex < 0 || iByte >= m_iMaxSize)
         return false;
 
     return (m_iIndicesVisible[iByte] & (1 << iBit)) != 0;
@@ -408,6 +408,10 @@ void CBotVisibles::setVisible(edict_t* pEdict, const bool bVisible)
     const int iIndex = ENTINDEX(pEdict) - 1;
 	const std::size_t iByte = static_cast<std::size_t>(iIndex / 8); // Use size_t for indexing [APG]RoboCop[CL]
     const int iBit = iIndex % 8;
+    // The ground entity's index can be past the end of this buffer - [APG]RoboCop[CL]
+    if (iIndex < 0 || iByte >= m_iMaxSize)
+        return;
+
     const int iFlag = 1 << iBit;
 
     if (bVisible)
