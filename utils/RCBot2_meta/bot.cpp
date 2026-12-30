@@ -1843,7 +1843,7 @@ void CBot::debugBot(char* msg, const std::size_t msgSize)
 		p = playerinfomanager->GetPlayerInfo(pEnemy);
 	
 	if (hastask)
-		pCurrentTask->debugString(task_string, {});
+		pCurrentTask->debugString(task_string, sizeof(task_string));
 
 	const bool hasNextPoint = m_pNavigator->hasNextPoint();
 	const int currentWaypointID = hasNextPoint ? m_pNavigator->getCurrentWaypointID() : -1;
@@ -2391,7 +2391,10 @@ void CBot :: doMove ()
 		// Mount assist required to prevent bots getting stuck [APG]RoboCop[CL]
 		if ( m_pNavigator->nextPointIsOnLadder() && !onLadder() )
 		{
-			if ( m_pButtons->canPressButton(IN_USE) )
+			// USE also picks up props, so only press it within the game's 64 unit ladder range - [APG]RoboCop[CL]
+			if ( !onLadder() && m_pButtons->canPressButton(IN_USE) &&
+				!CBotGlobals::isMod(MOD_FF) && // FF ladders mount on contact, where +USE only beeps - [APG]RoboCop[CL]
+				(m_pNavigator->getNextPoint() - getOrigin()).Length2D() < 64.0f )
 				m_pButtons->tap(IN_USE);
 
 			m_fForwardSpeed = m_fIdealMoveSpeed; // drive into the ladder to grab it
