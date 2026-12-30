@@ -32,6 +32,8 @@
  */
 
 #include "in_buttons.h"
+#include "vphysics_interface.h"
+#include "vphysics/player_controller.h"
 #include "bot.h"
 #include "bot_cvars.h"
 #include "bot_hldm_bot.h"
