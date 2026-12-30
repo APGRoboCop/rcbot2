@@ -59,6 +59,10 @@ public:
 
 	bool isEnemy(edict_t* pEdict, bool bCheckWeapons = true) override;
 
+	float getEnemyFactor(edict_t* pEnemy) override;
+
+	static float getBlastRadius(edict_t* pProp);
+
 	void getTasks(unsigned iIgnore = 0) override;
 	bool executeAction(eBotAction iAction);
 
@@ -88,6 +92,8 @@ public:
 
 private:
 	void updatePhysicsBody() const;
+
+	bool isPropInTheWay(edict_t* pProp) const;
 
 	// blah blah
 	MyEHandle m_NearestPhysObj;

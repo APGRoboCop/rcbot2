@@ -1174,7 +1174,8 @@ void CBotGravGunPickup :: execute(CBot *pBot, CBotSchedule *pSchedule)
 	{
 		CHLDMBot* const HL2DMBot = static_cast<CHLDMBot*>(pBot);
 
-		if (HL2DMBot->getFailedObject() && HL2DMBot->distanceFrom(HL2DMBot->getFailedObject())<=pBot->distanceFrom(m_Prop)+48 )
+		// Never punt an explosive this close - [APG]RoboCop[CL]
+		if (CHLDMBot::getBlastRadius(m_Prop) <= 0.0f && HL2DMBot->getFailedObject() && HL2DMBot->distanceFrom(HL2DMBot->getFailedObject())<=pBot->distanceFrom(m_Prop)+48 )
 			pBot->primaryAttack();
 
 		HL2DMBot->setFailedObject(m_Prop);

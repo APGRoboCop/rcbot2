@@ -260,16 +260,14 @@ bool CHLDMBot::isEnemy(edict_t* pEdict, bool bCheckWeapons)
 	// not a player - false
 	if (!entity_index || entity_index > CBotGlobals::maxClients())
 	{
-		if (!m_pCarryingObject && pEdict->GetUnknown() && pEdict == m_NearestBreakable && CClassInterface::getPlayerHealth(pEdict) > 0)
-		{
-			if (distanceFrom(CBotGlobals::entityOrigin(pEdict)) < rcbot_jump_obst_dist.GetFloat())
-			{
-				if (BotFunc_BreakableIsEnemy(m_NearestBreakable, m_pEdict) || (CBotGlobals::entityOrigin(pEdict) - m_vMoveTo).Length() + 48 < (getOrigin() - m_vMoveTo).Length())
-					return true;
-			}
-		}
+		// Only break a prop that blocks the way, and never an explosive one - [APG]RoboCop[CL]
+		if (m_pCarryingObject || !pEdict->GetUnknown() || pEdict != m_NearestBreakable)
+			return false;
 
-		return false;
+		const float fHealth = CClassInterface::getPlayerHealth(pEdict);
+
+		return fHealth > 0.0f && fHealth < 1000.0f && !(CClassInterface::getPlayerFlags(pEdict) & FL_WORLDBRUSH) &&
+			getBlastRadius(pEdict) <= 0.0f && isPropInTheWay(pEdict);
 	}
 
 	// not alive -- false
@@ -285,6 +283,97 @@ bool CHLDMBot::isEnemy(edict_t* pEdict, bool bCheckWeapons)
 	}
 
 	return true;
+}
+
+// Any visible player comes before a prop - [APG]RoboCop[CL]
+float CHLDMBot :: getEnemyFactor (edict_t *pEnemy)
+{
+	const float fFactor = CBot::getEnemyFactor(pEnemy);
+
+	return ENTINDEX(pEnemy) > CBotGlobals::maxClients() ? fFactor + 8192.0f : fFactor;
+}
+
+// Reach of the prop's explosion, or 0 if it doesn't explode. Maps can change it, so the model isn't enough - [APG]RoboCop[CL]
+float CHLDMBot :: getBlastRadius (edict_t *pProp)
+{
+	static unsigned iDamageOffset = 0;
+	static unsigned iRadiusOffset = 0;
+
+	if ( pProp == nullptr || pProp->IsFree() || std::strncmp(pProp->GetClassName(),"prop_physics",12) != 0 )
+		return 0.0f;
+
+	IServerUnknown *pUnknown = pProp->GetUnknown();
+	CBaseEntity *pEntity = pUnknown != nullptr ? pUnknown->GetBaseEntity() : nullptr;
+
+	if ( pEntity == nullptr )
+		return 0.0f;
+
+	if ( iRadiusOffset == 0 )
+	{
+		const datamap_t *pDataMap = CBaseEntity_GetDataDescMap(pEntity);
+
+		iDamageOffset = UTIL_FindInDataMap(pDataMap, "m_explodeDamage");
+		iRadiusOffset = UTIL_FindInDataMap(pDataMap, "m_explodeRadius");
+	}
+
+	if ( iDamageOffset == 0 || iRadiusOffset == 0 )
+		return 0.0f;
+
+	char *pBase = reinterpret_cast<char*>(pEntity);
+
+	const float fDamage = *reinterpret_cast<float*>(pBase + iDamageOffset);
+	const float fRadius = *reinterpret_cast<float*>(pBase + iRadiusOffset);
+
+	if ( fRadius > 0.0f )
+		return fRadius;
+
+	return fDamage > 0.0f ? fDamage * 2.5f : 0.0f; // the game's own default when no radius is set
+}
+
+// Would walking to the next waypoint bump into this prop? - [APG]RoboCop[CL]
+bool CHLDMBot :: isPropInTheWay (edict_t *pProp) const
+{
+	if ( pProp == nullptr || pProp->IsFree() || pProp == m_pCarryingObject || !m_pNavigator->hasNextPoint() )
+		return false;
+
+	ICollideable *pCollide = pProp->GetCollideable();
+
+	if ( pCollide == nullptr || (pCollide->GetSolidFlags() & FSOLID_NOT_SOLID) != 0 )
+		return false;
+
+	const float fReach = rcbot_jump_obst_dist.GetFloat();
+
+	// Too far away to matter yet
+	if ( distanceFrom(pProp) > fReach + (pCollide->OBBMaxs() - pCollide->OBBMins()).Length() )
+		return false;
+
+	const int iGroup = pCollide->GetCollisionGroup();
+
+	// Players walk straight through these
+	if ( iGroup == COLLISION_GROUP_DEBRIS || iGroup == COLLISION_GROUP_DEBRIS_TRIGGER || iGroup == COLLISION_GROUP_PUSHAWAY )
+		return false;
+
+	const Vector vStart = getOrigin();
+	Vector vMove = m_pNavigator->getNextPoint() - Vector(0.0f, 0.0f, 32.0f) - vStart; // waypoints sit 32 units above the feet
+
+	const float fLength = vMove.Length();
+
+	if ( fLength < 1.0f )
+		return false;
+
+	if ( fLength > fReach )
+		vMove = vMove * (fReach / fLength);
+
+	const bool bDucking = (CClassInterface::getPlayerFlags(m_pEdict) & FL_DUCKING) != 0;
+
+	Ray_t ray;
+	trace_t tr;
+
+	// The box starts at step height, as anything lower can be walked over
+	ray.Init(vStart, vStart + vMove, Vector(-16.0f, -16.0f, 18.0f), Vector(16.0f, 16.0f, bDucking ? 36.0f : 72.0f));
+	enginetrace->ClipRayToCollideable(ray, MASK_PLAYERSOLID, pCollide, &tr);
+
+	return tr.startsolid || tr.fraction < 1.0f;
 }
 
 // from the bots UTILITIES , execute the given action
@@ -497,6 +586,20 @@ bool CHLDMBot :: handleAttack ( CBotWeapon *pWeapon, edict_t *pEnemy )
 
 		// Ranged firefight: strafe to be a harder target - [APG]RoboCop[CL]
 
+		if ( pWeapon->getID() == HL2DM_WEAPON_PHYSCANNON )
+		{
+			edict_t *pHeld = CClassInterface::gravityGunObject(INDEXENT(pWeapon->getWeaponIndex()));
+			const float fBlast = getBlastRadius(pHeld);
+
+			// Put an explosive down rather than throw it close enough to hurt the bot too - [APG]RoboCop[CL]
+			if ( fBlast > 0.0f && fDistance < fBlast + 64.0f )
+			{
+				setFailedObject(pHeld);
+				secondaryAttack();
+				return true;
+			}
+		}
+
 		if ( pWeapon->getID() == HL2DM_WEAPON_PHYSCANNON && DotProductFromOrigin(m_vAimVector) < rcbot_enemyshoot_gravgun_fov.GetFloat() ) 
 			return true; // keep enemy / don't shoot : until angle between enemy is less than 20 degrees
 
@@ -546,8 +649,17 @@ void CHLDMBot :: getTasks (unsigned iIgnore)
 
 	gravgun = m_pWeapons->getWeapon(CWeapons::getWeapon(HL2DM_WEAPON_PHYSCANNON));
 
-	// If I have the grav gun, think about picking something up
-	if ( gravgun )
+	edict_t *pLastEnemy = m_pLastEnemy.get();
+	const bool bLastEnemyIsPlayer = pLastEnemy != nullptr && ENTINDEX(pLastEnemy) <= CBotGlobals::maxClients();
+	const bool bEnemyIsPlayer = m_pEnemy.get() != nullptr && ENTINDEX(m_pEnemy.get()) <= CBotGlobals::maxClients();
+	const bool bFighting = bEnemyIsPlayer || (bLastEnemyIsPlayer && m_fLastSeeEnemy + 10.0f > engine->Time());
+
+	// An explosive is no use against an enemy who is already too close - [APG]RoboCop[CL]
+	const float fPropBlast = getBlastRadius(m_NearestPhysObj.get());
+	const bool bTooClose = bEnemyIsPlayer && fPropBlast > 0.0f && distanceFrom(m_pEnemy.get()) < fPropBlast + 64.0f;
+
+	// Grab props to throw in a fight or to clear the way, not while roaming - [APG]RoboCop[CL]
+	if ( gravgun && !bTooClose && (bFighting || isPropInTheWay(m_NearestPhysObj.get())) )
 	{
 		edict_t *pent = INDEXENT(gravgun->getWeaponIndex());
 
@@ -587,7 +699,7 @@ void CHLDMBot :: getTasks (unsigned iIgnore)
 
 	// I have an enemy 
 	ADD_UTILITY(BOT_UTIL_FIND_LAST_ENEMY,
-	            wantToFollowEnemy() && !m_bLookedForEnemyLast && m_pLastEnemy && CBotGlobals::entityIsValid(m_pLastEnemy
+	            wantToFollowEnemy() && !m_bLookedForEnemyLast && bLastEnemyIsPlayer && CBotGlobals::entityIsValid(m_pLastEnemy
 	            ) && CBotGlobals::entityIsAlive(m_pLastEnemy), getHealthPercent()*(getArmorPercent()+0.1f))
 
 	if (!hasSomeConditions(CONDITION_SEE_CUR_ENEMY) && hasSomeConditions(CONDITION_SEE_LAST_ENEMY_POS) && m_pLastEnemy
@@ -695,16 +807,16 @@ void CHLDMBot :: modThink ()
 		}
 	}
 
+	// Checked every time, so a dropped prop isn't remembered as still being held - [APG]RoboCop[CL]
+	if ( m_pCurrentWeapon && !std::strcmp("weapon_physcannon",m_pCurrentWeapon->GetClassName()) )
+		m_pCarryingObject = CClassInterface::gravityGunObject(m_pCurrentWeapon);
+	else
+		m_pCarryingObject = nullptr;
+
 	if ( m_NearestPhysObj.get() )
 	{
-		bool bCarry = false;
 		edict_t *pEntity = m_NearestPhysObj.get();
-
-		if ( m_pCurrentWeapon && !std::strcmp("weapon_physcannon",m_pCurrentWeapon->GetClassName()) )
-		{
-			m_pCarryingObject = CClassInterface::gravityGunObject(m_pCurrentWeapon);
-			bCarry = CClassInterface::gravityGunObject(m_pCurrentWeapon) == m_NearestPhysObj.get();
-		}
+		const bool bCarry = m_pCarryingObject == pEntity;
 
 		if ( !bCarry && distanceFrom(pEntity) < rcbot_jump_obst_dist.GetFloat() )
 		{
@@ -858,10 +970,12 @@ bool CHLDMBot :: setVisible ( edict_t *pEntity, const bool bVisible )
 		{
 			m_pBattery = pEntity;
 		}
+		// Breakables that block the way, explosives are left for the gravity gun - [APG]RoboCop[CL]
 		else if ( ( std::strcmp(szClassname,"func_breakable") == 0 || std::strncmp(szClassname,"prop_physics",12)==0 ) && CClassInterface::getPlayerHealth(pEntity)>0 &&
-			( !m_NearestBreakable.get() || fDist<distanceFrom(m_NearestBreakable.get()) ))
+			getBlastRadius(pEntity) <= 0.0f && isPropInTheWay(pEntity) )
 		{
-			m_NearestBreakable = pEntity;
+			if ( !isPropInTheWay(m_NearestBreakable.get()) || fDist<distanceFrom(m_NearestBreakable.get()) )
+				m_NearestBreakable = pEntity;
 		}
 		else if ( pEntity != m_pNearestButton && std::strcmp(szClassname,"func_button") == 0 )
 		{
@@ -879,13 +993,18 @@ bool CHLDMBot :: setVisible ( edict_t *pEntity, const bool bVisible )
 			if ( !m_pAmmoCrate.get() || fDist<distanceFrom(m_pAmmoCrate.get()) )
 				m_pAmmoCrate = pEntity;
 		}
-		else if ( pEntity != m_FailedPhysObj && std::strncmp(szClassname,"prop_physics",12) == 0 && 
-			( !m_NearestPhysObj.get() || fDist<distanceFrom(m_NearestPhysObj.get()) ))
+		else if ( pEntity != m_FailedPhysObj && std::strncmp(szClassname,"prop_physics",12) == 0 )
 		{
 			//if ( !m_bCarryingObject )
 			//	updateCondition(CONDITION_CHANGED);
 
-			m_NearestPhysObj = pEntity;
+			edict_t *pCurrent = m_NearestPhysObj.get();
+			const bool bBlocks = isPropInTheWay(pEntity);
+			const bool bCurrentBlocks = isPropInTheWay(pCurrent);
+
+			// A prop that blocks the way comes before the nearest one - [APG]RoboCop[CL]
+			if ( pCurrent == nullptr || (bBlocks && !bCurrentBlocks) || (bBlocks == bCurrentBlocks && fDist<distanceFrom(pCurrent)) )
+				m_NearestPhysObj = pEntity;
 		}
 		else if ( std::strncmp(szClassname,"item_suitcharger",16) == 0 && 
 			( !m_pCharger.get() || fDist<distanceFrom(m_pCharger.get()) ))
