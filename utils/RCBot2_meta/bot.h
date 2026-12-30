@@ -406,7 +406,7 @@ public:
 	 * make bot move in the game
 	 * botman : see CBasePlayer::RunNullCommand() for example of PlayerRunCommand()...
 	 */
-	inline void runPlayerMove();
+	virtual void runPlayerMove();
 
 	/*
 	 * called when a bot dies

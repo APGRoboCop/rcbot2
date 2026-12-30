@@ -66,6 +66,73 @@ void CHLDMBot :: setup ()
 	CBot::setup();
 }
 
+void CHLDMBot :: runPlayerMove ()
+{
+	CBot::runPlayerMove();
+	updatePhysicsBody();
+}
+
+// RunPlayerMove leaves the physics body behind, so do the update the game does for humans - [APG]RoboCop[CL]
+void CHLDMBot :: updatePhysicsBody () const
+{
+	static unsigned iBodyOffset = 0;
+	static unsigned iOldOriginOffset = 0;
+	static unsigned iPositionOffset = 0;
+	static unsigned iVelocityOffset = 0;
+
+	static bool bWarned = false;
+
+	if ( bWarned || m_pEdict == nullptr || m_pEdict->IsFree() )
+		return;
+
+	IServerUnknown *pUnknown = m_pEdict->GetUnknown();
+	CBaseEntity *pEntity = pUnknown != nullptr ? pUnknown->GetBaseEntity() : nullptr;
+
+	if ( pEntity == nullptr )
+		return;
+
+	if ( iVelocityOffset == 0 )
+	{
+		const datamap_t *pDataMap = CBaseEntity_GetDataDescMap(pEntity);
+
+		iBodyOffset = UTIL_FindInDataMap(pDataMap, "m_pPhysicsObject");
+		iOldOriginOffset = UTIL_FindInDataMap(pDataMap, "m_oldOrigin");
+		iPositionOffset = UTIL_FindInDataMap(pDataMap, "m_vNewVPhysicsPosition");
+		iVelocityOffset = UTIL_FindInDataMap(pDataMap, "m_vNewVPhysicsVelocity");
+	}
+
+	if (iBodyOffset == 0 || iOldOriginOffset == 0 || iPositionOffset == 0 || iVelocityOffset == 0)
+	{
+		logger->Log(LogLevel::WARN, "HL2DM physics fields not found (check hookinfo.ini), thrown props may miss bots");
+		bWarned = true;
+		return;
+	}
+
+	char *pBase = reinterpret_cast<char*>(pEntity);
+
+	//CBasePlayer keeps the controller, standing body and crouching body just before m_oldOrigin - [APG]RoboCop[CL]
+	void **pPhysics = reinterpret_cast<void**>(pBase + iOldOriginOffset) - 3;
+	void *pBody = *reinterpret_cast<void**>(pBase + iBodyOffset);
+
+	if ( pPhysics[0] == nullptr || pBody == nullptr )
+		return;
+
+	// The active body is always one of those two, so anything else means the layout has changed - [APG]RoboCop[CL]
+	if ( pBody != pPhysics[1] && pBody != pPhysics[2] )
+	{
+		logger->Log(LogLevel::WARN, "HL2DM player layout has changed, thrown props may miss bots");
+		bWarned = true;
+		return;
+	}
+
+	const bool bOnGround = (CClassInterface::getPlayerFlags(m_pEdict) & FL_ONGROUND) != 0;
+
+	static_cast<IPhysicsPlayerController*>(pPhysics[0])->Update(
+		*reinterpret_cast<Vector*>(pBase + iPositionOffset),
+		*reinterpret_cast<Vector*>(pBase + iVelocityOffset),
+		gpGlobals->interval_per_tick, bOnGround, nullptr);
+}
+
 // the bot doesn't need to do anything to start a game in HL2DM
 bool CHLDMBot :: startGame ()
 {

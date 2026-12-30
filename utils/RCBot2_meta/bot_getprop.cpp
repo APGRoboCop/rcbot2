@@ -396,7 +396,8 @@ datamap_t* CBaseEntity_GetDataDescMap(CBaseEntity* pEntity)
 {
 	const int offset = rcbot_datamap_offset.GetInt();
 
-	if (offset == -1)
+	// Slot 0 is the entity's destructor, so an unset offset must never be called - [APG]RoboCop[CL]
+	if (offset <= 0)
 	{
 		return nullptr;
 	}

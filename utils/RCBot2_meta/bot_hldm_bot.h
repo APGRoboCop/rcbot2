@@ -45,6 +45,8 @@ public:
 
 	void modThink() override;
 
+	void runPlayerMove() override;
+
 	void init(bool bVarInit = false) override;
 	void setup() override;
 
@@ -85,6 +87,8 @@ public:
 	void touchedWpt(CWaypoint* pWaypoint, int iNextWaypoint = -1, int iPrevWaypoint = -1) override;
 
 private:
+	void updatePhysicsBody() const;
+
 	// blah blah
 	MyEHandle m_NearestPhysObj;
 	MyEHandle m_NearestBreakable;
