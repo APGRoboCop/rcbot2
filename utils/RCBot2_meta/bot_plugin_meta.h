@@ -57,6 +57,7 @@
 #endif
 
 class CUserCmd;
+class CBaseEntity;
 class IMoveHelper;
 class bf_write;
 class IRecipientFilter;
@@ -151,6 +152,12 @@ private:
 	int m_iTargetBots[RCBOT_MAXPLAYERS] = {};
 
 	void BotQuotaCheck();
+
+#ifdef OVERRIDE_RUNCMD
+	// Players that carry our PlayerRunCmd hook, by client index - [APG]RoboCop[CL]
+	CBaseEntity *m_pRunCmdHooked[RCBOT_MAXPLAYERS + 1] = {};
+	void removeRunCmdHook(int iClient);
+#endif
 };
 
 extern RCBotPluginMeta g_RCBotPluginMeta;

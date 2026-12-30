@@ -886,28 +886,38 @@ void RCBotPluginMeta::Hook_ClientPutInServer(edict_t *pEntity, char const* playe
 	// Don't add the PlayerRunCmd vtable hook for FF - the vtable offset is
 	// not configured and hooking at offset 0 would hook the wrong function.
 	// FF bots use m_pController->RunPlayerMove() directly instead.
-	if ( pEnt && !CBotGlobals::isMod(MOD_FF) )
+	const int iClient = IndexOfEdict(pEntity);
+
+	if ( pEnt && !CBotGlobals::isMod(MOD_FF) && iClient > 0 && iClient <= RCBOT_MAXPLAYERS )
 	{
+		removeRunCmdHook(iClient);
 		SH_ADD_MANUALHOOK_MEMFUNC(MHook_PlayerRunCmd, pEnt, this, &RCBotPluginMeta::Hook_PlayerRunCmd, false);
+		m_pRunCmdHooked[iClient] = pEnt;
 	}
 #endif
 }
 
 void RCBotPluginMeta::Hook_ClientDisconnect(edict_t *pEntity)
 {
-	CBaseEntity *pEnt = servergameents->EdictToBaseEntity(pEntity); //`*pEnt` Unused? [APG]RoboCop[CL]
-
 #ifdef OVERRIDE_RUNCMD
-	if ( pEnt && !CBotGlobals::isMod(MOD_FF) )
-	{
-		SH_REMOVE_MANUALHOOK_MEMFUNC(MHook_PlayerRunCmd, pEnt, this, &RCBotPluginMeta::Hook_PlayerRunCmd, false);
-	}
+	removeRunCmdHook(IndexOfEdict(pEntity));
 #endif
 
 	CClients::clientDisconnected(pEntity);
 
 	META_LOG(g_PLAPI, "Hook_ClientDisconnect(%d)", IndexOfEdict(pEntity));
 }
+
+#ifdef OVERRIDE_RUNCMD
+void RCBotPluginMeta::removeRunCmdHook(const int iClient)
+{
+	if ( iClient < 1 || iClient > RCBOT_MAXPLAYERS || !m_pRunCmdHooked[iClient] )
+		return;
+
+	SH_REMOVE_MANUALHOOK_MEMFUNC(MHook_PlayerRunCmd, m_pRunCmdHooked[iClient], this, &RCBotPluginMeta::Hook_PlayerRunCmd, false);
+	m_pRunCmdHooked[iClient] = nullptr;
+}
+#endif
 
 void RCBotPluginMeta::Hook_GameFrame(const bool simulating)
 {
@@ -1111,6 +1121,12 @@ bool RCBotPluginMeta::Hook_LevelInit(const char *pMapName,
 void RCBotPluginMeta::Hook_LevelShutdown()
 {
 	META_LOG(g_PLAPI, "Hook_LevelShutdown()");
+
+#ifdef OVERRIDE_RUNCMD
+	// The engine drops bots at a map change without calling ClientDisconnect - [APG]RoboCop[CL]
+	for ( int i = 1; i <= RCBOT_MAXPLAYERS; i++ )
+		removeRunCmdHook(i);
+#endif
 
 	CClients::initall();
 	CWaypointDistances::save();
