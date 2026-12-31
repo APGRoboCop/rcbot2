@@ -213,6 +213,7 @@ public:
 	bool hasMG () const;
 	CBotWeapon *getMG() const;
 	CBotWeapon *getSniperRifle () const;
+	CBotWeapon *getPistol () const;
 	bool hasSniperRifle () const;
 
 	void voiceCommand (byte voiceCmd) override;

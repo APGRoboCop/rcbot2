@@ -331,6 +331,8 @@ float CHLDMBot :: getBlastRadius (edict_t *pProp)
 	static unsigned iDamageOffset = 0;
 	static unsigned iRadiusOffset = 0;
 
+	// Makes bots aware of explosive props, e.g. models/props_c17/oildrum001_explosive.mdl, gascan001a.mdl, propane_tank001a.mdl
+	// No model list needed, the game gives each prop's blast radius, even for custom maps - [APG]RoboCop[CL]
 	if ( pProp == nullptr || pProp->IsFree() || std::strncmp(pProp->GetClassName(),"prop_physics",12) != 0 )
 		return 0.0f;
 

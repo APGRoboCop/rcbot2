@@ -56,6 +56,11 @@
 #include <cstdint>
 #include <array>
 
+//caxanga334: SDK 2013 contains macros for std::min and std::max which causes errors when compiling
+//#if SOURCE_ENGINE == SE_SDK2013 || SOURCE_ENGINE == SE_BMS
+#include "valve_minmax_off.h"
+//#endif
+
 #ifdef RCBOT_VPROF_ENABLED
 #include <tier0/vprof.h>
 #endif // RCBOT_VPROF_ENABLED
@@ -924,6 +929,16 @@ void CDODBot :: handleWeapons ()
 		else 
 			pWeapon = getBestWeapon(m_pEnemy,true,true,rcbot_melee_only.GetBool(),!rcbot_melee_only.GetBool() && (((m_pEnemy == m_pNearestBreakable) || CDODMod::isBreakableRegistered(m_pEnemy,m_iTeam))));
 
+		// Don't just stand there with a machine gun in close combat, use the pistol, maggot! [APG]RoboCop[CL]
+		if ( pWeapon && pWeapon->hasHighRecoil() && !m_bProne && ENTINDEX(m_pEnemy.get()) <= CBotGlobals::maxClients() &&
+			!CClassInterface::isMachineGunDeployed(pWeapon->getWeaponEntity()) )
+		{
+			CBotWeapon *pPistol = getPistol();
+			const float fSwitchDist = pPistol && pPistol == getCurrentWeapon() ? 600.0f : 400.0f;
+
+			if ( pPistol && !pPistol->outOfAmmo(this) && distanceFrom(m_pEnemy) < fSwitchDist )
+				pWeapon = pPistol;
+		}
 
 		if ( m_bWantToChangeWeapon && (pWeapon != nullptr) && (pWeapon != getCurrentWeapon()) && pWeapon->getWeaponIndex() )
 		{
@@ -1264,6 +1279,34 @@ void CDODBot :: modThink ()
 			}
 		}
 
+		// wantToShoot is off while a machine gun nest is in use, which looks after itself - [APG]RoboCop[CL]
+		if ( pWeapon && pWeapon->hasHighRecoil() && !pWeapon->outOfAmmo(this) && wantToShoot() )
+		{
+			const bool bDeployed = CClassInterface::isMachineGunDeployed(m_pCurrentWeapon);
+
+			if ( hasEnemy() && hasSomeConditions(CONDITION_SEE_CUR_ENEMY) )
+			{
+				// An old order to run would keep the bot on its feet, unless it's running from an explosive - [APG]RoboCop[CL]
+				if ( !m_pEnemyGrenade && !m_pEnemyRocket && !m_pSchedules->hasSchedule(SCHED_GOOD_HIDE_SPOT) )
+				{
+					removeCondition(CONDITION_RUN);
+
+					if ( bDeployed && m_bProne )
+						m_fProneTime = std::max(m_fProneTime, engine->Time() + 1.0f);
+				}
+			}
+			// Pack up the bipod and stand once it has been quiet long enough to reload - [APG]RoboCop[CL]
+			else if ( m_bProne && !pWeapon->needToReload(this) && m_fLastSeeEnemy + 12.0f < engine->Time() && m_fZoomOrDeployTime < engine->Time() )
+			{
+				if ( bDeployed )
+					secondaryAttack();
+				else if ( !hasSomeConditions(CONDITION_PRONE) && m_fCurrentDanger < 50.0f )
+					unProne();
+
+				m_fZoomOrDeployTime = engine->Time() + randomFloat(1.0f,2.0f);
+			}
+		}
+
 		if ( pWeapon && pWeapon->isZoomable() && CClassInterface::isSniperWeaponZoomed(m_pCurrentWeapon) )
 		{
 			m_fFov = 20.0f;
@@ -1342,6 +1385,13 @@ void CDODBot :: modThink ()
 
 	if (pWeapon && pWeapon->needToReload(this))
 	{
+		// Machine guns only reload while deployed - [APG]RoboCop[CL]
+		if ( pWeapon->hasHighRecoil() && m_bProne && !CClassInterface::isMachineGunDeployed(m_pCurrentWeapon) && m_fZoomOrDeployTime < engine->Time() )
+		{
+			secondaryAttack();
+			m_fZoomOrDeployTime = engine->Time() + randomFloat(0.5f,1.0f);
+		}
+
 		m_pButtons->tap(IN_RELOAD);
 	}
 	else if ((m_fLastSeeEnemy > 0.0f) && (m_fLastSeeEnemy + 5.0f < engine->Time()) && (m_fIdleReloadFor < m_fLastSeeEnemy))
@@ -3092,13 +3142,11 @@ bool CDODBot :: handleAttack ( CBotWeapon *pWeapon, edict_t *pEnemy )
 
 					// not deployed for a while -- go prone to deploy
 					if ( !hasSomeConditions(CONDITION_RUN) && (m_fDeployMachineGunTime + 1.0f) < engine->Time() )
-					{
-						// go prone
 						prone();
 
-						if ( fDist > 400.0f )
-							return true; // keep enemy but don't shoot yet
-					}
+					// Too much recoil to fire from the hip, unless it's point-blank or the bipod won't go down here - [APG]RoboCop[CL]
+					if ( fDist > 200.0f && (!m_bProne || m_fProneTime > engine->Time()) )
+						return true; // keep enemy but don't shoot yet
 
 					fDelay = randomFloat(0.7f,1.2f);
 				}
@@ -3141,6 +3189,14 @@ CBotWeapon *CDODBot::getMG () const
 bool CDODBot :: hasMG () const
 {
 	return m_pWeapons->hasWeapon(DOD_WEAPON_20CAL) || m_pWeapons->hasWeapon(DOD_WEAPON_MG42);
+}
+
+CBotWeapon *CDODBot::getPistol () const
+{
+	if ( m_pWeapons->hasWeapon(DOD_WEAPON_COLT) )
+		return m_pWeapons->getWeapon(CWeapons::getWeapon(DOD_WEAPON_COLT));
+
+	return m_pWeapons->hasWeapon(DOD_WEAPON_P38) ? m_pWeapons->getWeapon(CWeapons::getWeapon(DOD_WEAPON_P38)) : nullptr;
 }
 
 CBotWeapon *CDODBot::getSniperRifle () const
