@@ -74,6 +74,38 @@ void CHLDMBot :: runPlayerMove ()
 	updatePhysicsBody();
 }
 
+// Ladders climb up or down by where the bot looks, so look at the way off instead of the route - [APG]RoboCop[CL]
+void CHLDMBot :: getLookAtVector ()
+{
+	if ( CClassInterface::onLadder(m_pEdict) == nullptr || !m_pNavigator->hasNextPoint() || m_pNavigator->nextPointIsOnLadder() )
+	{
+		CBot::getLookAtVector();
+		return;
+	}
+
+	const Vector vEye = getEyePosition();
+	const Vector vNext = m_pNavigator->getNextPoint();
+
+	// Waypoints sit 32 units above the feet - [APG]RoboCop[CL]
+	const float fHeight = getOrigin().z - (vNext.z - 32.0f);
+
+	Vector vLook = vNext - vEye;
+	vLook.z = 0.0f;
+
+	const float fLength = vLook.Length();
+
+	if ( fLength > 1.0f )
+		vLook = vLook / fLength * 64.0f;
+
+	vLook.z = fHeight > 0.0f ? -54.0f : 54.0f;
+
+	setLookAt(vEye + vLook);
+
+	// USE lets go of the ladder once level with the next waypoint - [APG]RoboCop[CL]
+	if ( fHeight > 0.0f && fHeight < 24.0f && m_pButtons->canPressButton(IN_USE) )
+		m_pButtons->tap(IN_USE);
+}
+
 // RunPlayerMove leaves the physics body behind, so do the update the game does for humans - [APG]RoboCop[CL]
 void CHLDMBot :: updatePhysicsBody () const
 {

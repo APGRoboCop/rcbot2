@@ -47,6 +47,8 @@ public:
 
 	void runPlayerMove() override;
 
+	void getLookAtVector() override;
+
 	void init(bool bVarInit = false) override;
 	void setup() override;
 
