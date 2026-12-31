@@ -59,6 +59,22 @@ also available at [this page][waypoints].
 [official release thread]: http://rcbot.bots-united.com/forums/index.php?showtopic=1994
 [waypoints]: http://rcbot.bots-united.com/waypoints.php
 
+### Mann vs. Machine servers (TF2)
+
+For MvM servers, caxanga334's [MvM RED Bot Fixes][] SourceMod plugin (`tf_bots_mvm_fixes`) is
+recommended. It lets bots on the RED team collect credits and leaves revive markers when they die.
+
+1. Get the compiled plugin from the [build artifacts][sm-plugins builds].
+2. Put `tf_bots_mvm_fixes.smx` in `addons/sourcemod/plugins` and `tf_bots_mvm_fixes.games.txt` in
+`addons/sourcemod/gamedata`.
+3. Restart the server, as the plugin has to be running before the bots join.
+
+A TF2 update can break its gamedata file. If the plugin stops working after one, check its page for
+a newer version.
+
+[MvM RED Bot Fixes]: https://github.com/caxanga334/sm-plugins/tree/master/plugins/tf_bots_mvm_fixes
+[sm-plugins builds]: https://github.com/caxanga334/sm-plugins/actions
+
 ## Building:-
 
 ### Cloning from source
