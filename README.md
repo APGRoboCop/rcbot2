@@ -2,6 +2,8 @@
 
 ## Information:-
 
+Known issue: HL2DM servers can crash when an explosion hits an old player corpse. This is a Valve bug, not RCBot2.
+
 This is a fork of [the official RCBot2 plugin][rcbot2] written by Cheeseh.
 Special thanks to pongo1231 for adding more TF2 support and NoSoop for adding AMBuild support and many more!
 
